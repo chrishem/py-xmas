@@ -41,3 +41,7 @@ port = 10
 model = "models/joy.xml"
 #mirror = true
 
+[[prop]]
+name = "bench"
+port = 45
+pixels = 100
