@@ -1,0 +1,43 @@
+# Generated from your saved F48 configuration.
+# Swap "pixels" for model = "models/xxx.xmodel" as you add models.
+f48_ip = "10.35.9.10"
+
+# Both on port 1, listed in daisy-chain order
+[[prop]]
+name = "cane_left"        # first in chain, hook faces left
+port = 1
+model = "models/cane50.xml"
+mirror = true
+
+[[prop]]
+name = "cane_right"       # second in chain, hook faces right
+port = 1
+model = "models/cane50.xml"
+
+[[prop]]
+name = "chromawreath"
+port = 3
+model = "models/chromawreath24.xml"
+
+[[prop]]
+name = "stocking"
+port = 4
+model = "models/chromastocking.xml"
+
+[[prop]]
+name = "coro_cane_right"
+port = 5
+model = "models/coro_cane.xml"
+
+[[prop]]
+name = "coro_cane_left"
+port = 6
+model = "models/coro_cane.xml"
+mirror = true
+
+[[prop]]
+name = "joy"
+port = 10
+model = "models/joy.xml"
+#mirror = true
+
