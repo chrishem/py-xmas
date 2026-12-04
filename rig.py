@@ -4,6 +4,7 @@ import csv, sys, tomllib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+import lights
 from xmodel2csv import convert
 
 HERE = Path(__file__).resolve().parent
@@ -15,6 +16,13 @@ class Prop:
     port: int
     points: list      # [(u, v) or None] in wiring order; 0..1, v is DOWN
     start: int = 0    # first pixel in the DDP buffer
+    maxbrite: float = lights.BRIGHTNESS   # ceiling, 0..1 of full output
+    balance: tuple = (1, 1, 1)   # per-channel R, G, B scale, for white balance
+
+    def encode(self, colors):
+        """Effect colors (0..1) -> bytes, never above maxbrite."""
+        return bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
+                     for rgb in colors for c, k in zip(rgb, self.balance))
 
 
 def normalize(raw, count):
@@ -56,7 +64,13 @@ def load(config=HERE / "props.toml"):
         if spec.get("mirror"):
             right = max(p[0] for p in points if p)
             points = [p and (right - p[0], p[1]) for p in points]
-        props.append(Prop(name, port, points))
+        maxbrite = spec.get("maxbrite", lights.BRIGHTNESS)
+        if not 0 <= maxbrite <= 1:
+            raise SystemExit(f"{name}: maxbrite must be 0 to 1, got {maxbrite}")
+        balance = tuple(spec.get("balance", (1, 1, 1)))
+        if len(balance) != 3 or not all(0 <= k <= 1 for k in balance):
+            raise SystemExit(f"{name}: balance must be three values from 0 to 1")
+        props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance))
     props.sort(key=lambda p: p.port)     # stable: keeps chain order
     offset = 0
     for p in props:
@@ -74,10 +88,12 @@ def port_table(props):
 
 
 if __name__ == "__main__":
-    table = port_table(load()[1])
+    props = load()[1]
+    table = port_table(props)
+    brite = {p.name: p.maxbrite for p in props}
     print("port  start_ch  pixels  props")
     for port, (ch, n, names) in table.items():
-        print(f"{port:>4}  {ch:>8}  {n:>6}  {' -> '.join(names)}")
+        print(f"{port:>4}  {ch:>8}  {n:>6}  {' -> '.join(f'{x} ({brite[x]:.0%})' for x in names)}")
     # original F48: the three 16-port banks share a 1024-pixel budget
     longest = [max((n for p, (_, n, _) in table.items() if (p - 1) // 16 == b),
                    default=0) for b in range(3)]

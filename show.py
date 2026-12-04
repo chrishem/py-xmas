@@ -32,9 +32,10 @@ def main():
     try:
         while True:
             for seconds, scene in SHOW:
-                end = time.monotonic() + seconds
+				start = time.monotonic()
+                end = start + seconds
                 while time.monotonic() < end:
-                    out.send(render(props, scene, time.monotonic() - t0))
+                    out.send(render(props, scene, time.monotonic() - start))
                     next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
                     time.sleep(max(0, next_frame - time.monotonic()))
     except KeyboardInterrupt:

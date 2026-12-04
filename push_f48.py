@@ -4,6 +4,7 @@
 python3 push_f48.py          dry run: reads the F48, changes nothing
 python3 push_f48.py --push   backs up, writes, then reads back to verify
 
+Props sharing a port become virtual strings, in props.toml order.
 HTTP requests follow xLights' Falcon.cpp.
 """
 import re, sys, time, urllib.request
@@ -41,28 +42,36 @@ def bank_sizes(table):
     return need[0], need[1], TOTAL - need[0] - need[1]
 
 
-def build_ports(table, current):
-    """One entry per port, keeping its pixel type, color order, etc."""
-    old = {}
-    for e in current:
-        old.setdefault(int(e.get("p")), e)
-    if not old:
-        raise SystemExit("F48 returned no string ports")
-    ports = []
-    for i in range(PORTS):
-        e = old.get(i, next(iter(old.values())))
-        ch, count, names = table.get(i + 1, (1, 1, []))
-        desc = "".join(c for c in " ".join(names) if c.isalnum() or c == "_" or c == " ")
-        ports.append(dict(
-            p=i, x=0, t=e.get("t", "0"), u=1, s=ch, c=count,
-            y=desc[:25].replace(" ", "+"), b=e.get("b", "11"), n=0,
-            G=e.get("ga", "0"), o=e.get("o", "0"), d=0, g=1,
-            w=e.get("sr", e.get("x", "0")), z=0))
+def virtual_strings(props):
+    """{port: [(start channel, pixels, name), ...]}, one per prop, chain order."""
+    ports = {}
+    for p in props:
+        ports.setdefault(p.port, []).append((p.start * 3 + 1, len(p.points), p.name))
     return ports
 
 
+def build_strings(chains, current):
+    """One entry per virtual string (unused ports get one), keeping each
+    string's pixel type, color order, brightness and gamma."""
+    old = {(int(e.get("p")), int(e.get("si", "0"))): e for e in current}
+    if not old:
+        raise SystemExit("F48 returned no string ports")
+    out = []
+    for port in range(PORTS):
+        for vs, (ch, count, name) in enumerate(chains.get(port + 1, [(1, 1, "")])):
+            e = old.get((port, vs), old.get((port, 0), next(iter(old.values()))))
+            desc = "".join(c for c in name if c.isalnum() or c in "_ ")
+            out.append(dict(
+                p=port, x=vs, t=e.get("t", "0"), u=1, s=ch, c=count,
+                y=desc[:25].replace(" ", "+"), b=e.get("b", "11"), n=0,
+                G=e.get("ga", "0"), o=e.get("o", "0"), d=0, g=1,
+                w=e.get("sr", "0"), z=0))
+    return out
+
+
 def requests_for(ports, banks):
-    """The web UI takes at most 40 strings per POST; r=1 marks the last."""
+    """The web UI takes at most 40 strings per POST; r=1 marks the last.
+    x is the virtual string index on its port; S counts every entry."""
     out = []
     for q in range(0, len(ports), 40):
         last = int(q + 40 >= len(ports))
@@ -74,12 +83,14 @@ def requests_for(ports, banks):
     return out
 
 
-def verify(ip, table):
+def verify(ip, wanted):
     root = ET.fromstring(http(ip, "/strings.xml"))
-    got = {int(e.get("p")) + 1: (int(e.get("s")) + 1, int(e.get("c")))
-           for e in root}
-    bad = [f"port {p}: wanted {(ch, n)}, got {got.get(p)}"
-           for p, (ch, n, _) in table.items() if got.get(p) != (ch, n)]
+    got = {(int(e.get("p")), int(e.get("si", "0"))):
+           (int(e.get("s")) + 1, int(e.get("c"))) for e in root}
+    want = {(w["p"], w["x"]): (w["s"], w["c"]) for w in wanted}
+    bad = [f"port {p + 1} string {vs + 1}: wanted {want.get((p, vs))}, got {got.get((p, vs))}"
+           for p, vs in sorted(want.keys() | got.keys())
+           if want.get((p, vs)) != got.get((p, vs))]
     if not in_ddp_mode(ip):
         bad.append("controller is not in DDP mode")
     return bad
@@ -97,8 +108,11 @@ def main():
 
     strings = http(ip, "/strings.xml")
     print("Will set DDP mode, start channel 1, and:")
-    for port, (ch, n, names) in table.items():
-        print(f"  port {port}: channel {ch}, {n} pixels ({' -> '.join(names)})")
+    chains = virtual_strings(props)
+    for port, chain in chains.items():
+        for vs, (ch, n, name) in enumerate(chain, 1):
+            label = f"port {port}" + (f" string {vs}" if len(chain) > 1 else "")
+            print(f"  {label}: channel {ch}, {n} pixels ({name})")
     print(f"All other ports: 1 pixel. Bank sizes: {banks}")
     if "--push" not in sys.argv:
         print("Dry run. Add --push to apply.")
@@ -114,12 +128,12 @@ def main():
         print("Waiting for the F48 to reboot...")
         time.sleep(20)
 
-    ports = build_ports(table, ET.fromstring(http(ip, "/strings.xml")))
-    for body in requests_for(ports, banks):
+    wanted = build_strings(chains, ET.fromstring(http(ip, "/strings.xml")))
+    for body in requests_for(wanted, banks):
         http(ip, "/StringPorts.htm", body)
     time.sleep(3)
 
-    bad = verify(ip, table)
+    bad = verify(ip, wanted)
     if bad:
         raise SystemExit("VERIFY FAILED:\n  " + "\n  ".join(bad))
     print("Done. Read-back matches props.toml.")

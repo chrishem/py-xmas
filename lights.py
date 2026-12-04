@@ -2,9 +2,9 @@
 """Tiny pixel show engine: effects -> frame buffer -> DDP -> F48."""
 import colorsys, math, random, socket, struct, time
 
-F48_IP = "192.168.1.50"   # change me
+F48_IP = "10.35.9.10"   # change me
 FPS = 40
-BRIGHTNESS = 0.3
+BRIGHTNESS = 0.33
 
 # name: (first pixel, pixel count). Must match the F48 port setup.
 PROPS = {"eaves": (0, 100), "star": (100, 50)}

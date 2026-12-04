@@ -10,12 +10,86 @@ def stripes(t, points):
             for p in points]
 
 
-def fill(t, points):
-    """Fill from the bottom of each prop over 4 seconds."""
-    low = max(p[1] for p in points if p)
-    high = min(p[1] for p in points if p)
-    level = low - (t % 4) / 4 * (low - high)
-    return [RED if p and p[1] >= level else OFF for p in points]
+def _fill(t, points, axis, backwards):
+    """Fill each prop with red over 4 seconds along axis 0 (u) or 1 (v)."""
+    values = [p[axis] for p in points if p]
+    low, high = min(values), max(values)
+    span = (high - low) or 1
+    done = (t % 4) / 4
+    return [RED if p and ((high - p[axis]) if backwards
+                          else (p[axis] - low)) / span <= done else OFF
+            for p in points]
+
+
+def fill_up(t, points):
+    return _fill(t, points, 1, True)        # v points down
+
+
+def fill_down(t, points):
+    return _fill(t, points, 1, False)
+
+
+def fill_ltr(t, points):
+    return _fill(t, points, 0, False)
+
+
+def fill_rtl(t, points):
+    return _fill(t, points, 0, True)
+
+
+fill = fill_up      # old name, still works
+
+
+NAMED = {"red": RED, "green": (0, 1, 0), "blue": (0, 0, 1), "white": WHITE,
+         "yellow": (1, 1, 0), "orange": (0.3, 0.15, 0), "purple": (0.5, 0, 1),
+         "off": OFF}
+DIRECTIONS = {"up": (1, True), "down": (1, False),
+              "ltr": (0, False), "rtl": (0, True)}
+
+
+def gradfill(direction, colors, seconds=4, hold=1):
+    """Build a gradient fill. direction: up, down, ltr or rtl. colors: two or
+    more names from NAMED or (r, g, b) tuples, spread evenly, first color at
+    the starting edge. Fills over `seconds`, holds for `hold`, repeats."""
+    if direction not in DIRECTIONS:
+        raise ValueError(f"direction must be one of {', '.join(DIRECTIONS)}")
+    unknown = [c for c in colors if isinstance(c, str) and c not in NAMED]
+    if unknown or len(colors) < 2:
+        raise ValueError("give two or more colors from: " + ", ".join(NAMED))
+    stops = [NAMED[c] if isinstance(c, str) else c for c in colors]
+    axis, backwards = DIRECTIONS[direction]
+
+    def blend(x):                    # x: 0 at the starting edge, 1 at the far one
+        i = min(int(x * (len(stops) - 1)), len(stops) - 2)
+        mix = x * (len(stops) - 1) - i
+        return tuple(a + (b - a) * mix for a, b in zip(stops[i], stops[i + 1]))
+
+    def effect(t, points):
+        values = [p[axis] for p in points if p]
+        low, high = min(values), max(values)
+        span = (high - low) or 1
+        done = (t % (seconds + hold)) / seconds
+        out = []
+        for p in points:
+            x = ((high - p[axis]) if backwards else (p[axis] - low)) / span if p else None
+            out.append(blend(min(max(x, 0), 1)) if p and x <= done else OFF)
+        return out
+
+    return effect
+
+
+def delay(seconds, fx):
+    """Stay dark for `seconds` into the scene, then start fx from its beginning."""
+    def effect(t, points):
+        return [OFF] * len(points) if t < seconds else fx(t - seconds, points)
+    return effect
+
+
+def freeze(seconds, fx):
+    """Run fx for `seconds`, then keep showing that last frame."""
+    def effect(t, points):
+        return fx(min(t, seconds), points)
+    return effect
 
 
 # Ported from the strandtest sketch in Adafruit_NeoPixel, same timing and colors.
