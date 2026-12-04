@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Load props.toml, build the pixel layout, print what to enter on the F48."""
-import csv, sys, tomllib
+import csv, fnmatch, signal, sys, time, tomllib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,6 +76,48 @@ def load(config=HERE / "props.toml"):
     for p in props:
         p.start, offset = offset, offset + len(p.points)
     return cfg["f48_ip"], props
+
+
+def select(props, patterns):
+    """Props whose names match any of the shell-style patterns, in pattern
+    order, no repeats. Returns (matched props, patterns that matched nothing)."""
+    known = {p.name: p for p in props}
+    matched, unknown = [], []
+    for pat in patterns:
+        hits = [k for k in known if fnmatch.fnmatchcase(k, pat)]
+        matched.extend(hits) if hits else unknown.append(pat)
+    return [known[n] for n in dict.fromkeys(matched)], unknown
+
+
+def _stop(signum, frame):
+    raise KeyboardInterrupt
+
+
+def play(ip, props, targets, frame):
+    """Send frames until Ctrl-C, kill or hangup, then black out everything.
+    frame(t, prop) -> colors for one target prop; t is seconds since start.
+    Props not in targets stay dark."""
+    out = lights.DDP(ip)
+    buf = bytearray(sum(len(p.points) for p in props) * 3)
+    # kill and a closed terminal / dropped SSH session must black out too
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGHUP, _stop)
+    t0 = next_frame = time.monotonic()
+    try:
+        while True:
+            t = time.monotonic() - t0
+            for p in targets:
+                data = p.encode(frame(t, p))
+                buf[p.start * 3:p.start * 3 + len(data)] = data
+            out.send(bytes(buf))
+            next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
+            time.sleep(max(0, next_frame - time.monotonic()))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for _ in range(3):          # blackout; repeated in case a UDP packet drops
+            out.send(bytes(len(buf)))
+            time.sleep(0.05)
 
 
 def port_table(props):

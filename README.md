@@ -10,6 +10,7 @@ python3 push_f48.py         # dry run, changes nothing
 python3 push_f48.py --push  # back up to backups/, configure F48, verify
 python3 show.py             # run the show; Ctrl-C blacks out
 python3 bench.py [red|green|blue|white|chase]   # test the "bench" prop only
+python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
 ```
 
 Run one sender at a time. After changing ports, order or pixel counts in `props.toml`, push again.

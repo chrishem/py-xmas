@@ -10,8 +10,8 @@
 ./bench.py sparkle               run any effect from effects.py or classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
 """
-import fnmatch, inspect, signal, sys, time
-import classic, effects, lights, rig
+import inspect, sys
+import classic, effects, rig
 
 DEFAULT_PROP = "bench"
 COLORS = {"red": (1, 0, 0), "green": (0, 1, 0), "blue": (0, 0, 1), "white": (1, 1, 1)}
@@ -36,10 +36,6 @@ def pixels(mode, t, points):
     return [COLORS[mode]] * count
 
 
-def stop(signum, frame):
-    raise KeyboardInterrupt
-
-
 def main():
     modes = (*COLORS, "cycle", "chase", "wheel", *EFFECTS)
     args = sys.argv[1:]
@@ -55,38 +51,13 @@ def main():
         mode, args = "gradfill", args[:i]
     else:
         mode = args.pop() if args and args[-1] in modes else "cycle"
-    names = args or [DEFAULT_PROP]
     ip, props = rig.load()
-    known = {p.name: p for p in props}
-    matched, unknown = [], []
-    for n in names:
-        hits = [k for k in known if fnmatch.fnmatchcase(k, n)]
-        (matched if hits else unknown).extend(hits or [n])
-    names = list(dict.fromkeys(matched))        # drop repeats, keep order
+    targets, unknown = rig.select(props, args or [DEFAULT_PROP])
     if unknown:
-        raise SystemExit(f"No prop or mode {unknown}.\nProps: " + ", ".join(known)
+        raise SystemExit(f"No prop or mode {unknown}.\nProps: "
+                         + ", ".join(p.name for p in props)
                          + "\nModes: " + ", ".join(modes))
-    targets = [known[n] for n in names]
-    out = lights.DDP(ip)
-    buf = bytearray(sum(len(p.points) for p in props) * 3)
-    t0 = time.monotonic()
-    # kill and a closed terminal / dropped SSH session must black out too
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGHUP, stop)
-    try:
-        while True:
-            t = time.monotonic() - t0
-            for p in targets:
-                data = p.encode(pixels(mode, t, p.points))
-                buf[p.start * 3:p.start * 3 + len(data)] = data
-            out.send(bytes(buf))
-            time.sleep(1 / lights.FPS)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        for _ in range(3):          # blackout; repeated in case a UDP packet drops
-            out.send(bytes(len(buf)))
-            time.sleep(0.05)
+    rig.play(ip, props, targets, lambda t, p: pixels(mode, t, p.points))
 
 
 if __name__ == "__main__":
