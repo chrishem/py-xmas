@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Play scenes on the props defined in props.toml."""
 import time
-import effects, lights, rig
+import effects, lights, rig, classic
 
 # (seconds, {prop name or "*" for everything else: effect})
 SHOW = [
-    (20, {"*": effects.stripes}),
-    (12, {"*": effects.fill}),
+    (10, {"bench": effects.rainbow}),   # rainbow
+    (10, {"bench": classic.wipe_inward}),   # wipe_inward
+    (10, {"bench": classic.confetti}),   # confetti
+    (10, {"bench": classic.sparkle_rainbow}),   # sparkle_rainbow
+    (10, {"bench": classic.rainbow_chase}),   # rainbow_chase
+    (10, {"bench": classic.random_fade}),   # random_fade
+    (10, {"bench": classic.sparkle_flip}),   # sparkle_flip
+    (10, {"bench": effects.gradfill("down", ["red", "orange", "yellow", "green", "blue", "purple"])}),   # gradfill down red,orange,yellow,green,blue,purple
 ]
 
 
