@@ -53,7 +53,7 @@ SHOW = [
 
 Available: `stripes`, `fill`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`.
 
-Named colors live in `colors.py`: use `COLORS.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
+Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
 
 ## Brightness and gamma
 

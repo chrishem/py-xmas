@@ -1,10 +1,10 @@
 """Named colors, in one place. Every script takes its colors from here.
 
-    from colors import COLORS
-    COLORS.RED              -> (1, 0, 0)
-    COLORS["red"]           -> the same; names are case-insensitive
-    "orange" in COLORS      -> True
-    COLORS.names()          -> ["off", "white", "red", ...]
+    from colors import COLORS as C     # the scripts use the short name C
+    C.RED                   -> (1, 0, 0)
+    C["red"]                -> the same; names are case-insensitive
+    "orange" in C           -> True
+    C.names()               -> ["off", "white", "red", ...]
 
 Colors are (r, g, b) with each channel 0..1, the form every effect returns.
 To add a color, add one line to the class body; it is then usable by name

@@ -1,11 +1,11 @@
 """Effects: (time, points) -> one (r, g, b) per point. Add new ones here."""
 import colorsys
-from colors import COLORS
+from colors import COLORS as C
 
 
 def stripes(t, points):
-    return [COLORS.OFF if p is None else
-            COLORS.RED if (p[0] + p[1] + t * 0.15) % 0.24 < 0.12 else COLORS.WHITE
+    return [C.OFF if p is None else
+            C.RED if (p[0] + p[1] + t * 0.15) % 0.24 < 0.12 else C.WHITE
             for p in points]
 
 
@@ -23,8 +23,8 @@ def _fill(t, points, axis, backwards):
     low, high = min(values), max(values)
     span = (high - low) or 1
     done = (t % 4) / 4
-    return [COLORS.RED if p and ((high - p[axis]) if backwards
-                          else (p[axis] - low)) / span <= done else COLORS.OFF
+    return [C.RED if p and ((high - p[axis]) if backwards
+                          else (p[axis] - low)) / span <= done else C.OFF
             for p in points]
 
 
@@ -57,10 +57,10 @@ def gradfill(direction, colors, seconds=4, hold=1):
     the starting edge. Fills over `seconds`, holds for `hold`, repeats."""
     if direction not in DIRECTIONS:
         raise ValueError(f"direction must be one of {', '.join(DIRECTIONS)}")
-    unknown = [c for c in colors if isinstance(c, str) and c not in COLORS]
+    unknown = [c for c in colors if isinstance(c, str) and c not in C]
     if unknown or len(colors) < 2:
-        raise ValueError("give two or more colors from: " + ", ".join(COLORS))
-    stops = [COLORS[c] if isinstance(c, str) else c for c in colors]
+        raise ValueError("give two or more colors from: " + ", ".join(C))
+    stops = [C[c] if isinstance(c, str) else c for c in colors]
     axis, backwards = DIRECTIONS[direction]
 
     def blend(x):                    # x: 0 at the starting edge, 1 at the far one
@@ -77,7 +77,7 @@ def gradfill(direction, colors, seconds=4, hold=1):
         out = []
         for p in points:
             x = ((high - p[axis]) if backwards else (p[axis] - low)) / span if p else None
-            out.append(blend(min(max(x, 0), 1)) if p and x <= done else COLORS.OFF)
+            out.append(blend(min(max(x, 0), 1)) if p and x <= done else C.OFF)
         return out
 
     return effect
@@ -86,7 +86,7 @@ def gradfill(direction, colors, seconds=4, hold=1):
 def delay(seconds, fx):
     """Stay dark for `seconds` into the scene, then start fx from its beginning."""
     def effect(t, points):
-        return [COLORS.OFF] * len(points) if t < seconds else fx(t - seconds, points)
+        return [C.OFF] * len(points) if t < seconds else fx(t - seconds, points)
     return effect
 
 
@@ -109,19 +109,19 @@ def _hue(h):
 
 def color_wipe(t, points):
     """Red, then green, then blue, each wiping over the last."""
-    colors = [COLORS.RED, COLORS.GREEN, COLORS.BLUE]
+    colors = [C.RED, C.GREEN, C.BLUE]
     n = len(points)
     wipe, done = divmod(int(t / STEP), n)
     new = colors[wipe % 3]
-    old = colors[(wipe - 1) % 3] if wipe else COLORS.OFF
+    old = colors[(wipe - 1) % 3] if wipe else C.OFF
     return [new if i <= done else old for i in range(n)]
 
 
 def theater_chase(t, points):
     """Marquee: every third pixel; half-bright white, red, blue (1.5 s each)."""
     step = int(t / STEP)
-    color = [COLORS.DIM_WHITE, COLORS.DIM_RED, COLORS.DIM_BLUE][step // 30 % 3]
-    return [color if i % 3 == step % 3 else COLORS.OFF for i in range(len(points))]
+    color = [C.DIM_WHITE, C.DIM_RED, C.DIM_BLUE][step // 30 % 3]
+    return [color if i % 3 == step % 3 else C.OFF for i in range(len(points))]
 
 
 def rainbow(t, points):
@@ -133,5 +133,5 @@ def rainbow(t, points):
 def theater_chase_rainbow(t, points):
     """Marquee whose colors drift around the wheel (once per 90 steps)."""
     step, n = int(t / STEP), len(points)
-    return [_hue(step / 90 + i / n) if i % 3 == step % 3 else COLORS.OFF
+    return [_hue(step / 90 + i / n) if i % 3 == step % 3 else C.OFF
             for i in range(n)]

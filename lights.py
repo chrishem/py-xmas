@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny pixel show engine: effects -> frame buffer -> DDP -> F48."""
 import colorsys, math, random, socket, struct, time
-from colors import COLORS
+from colors import COLORS as C
 
 F48_IP = "10.35.9.10"   # change me
 FPS = 40
@@ -31,7 +31,7 @@ def rainbow(t, n):
     return [colorsys.hsv_to_rgb((i / n + t * 0.2) % 1, 1, 1) for i in range(n)]
 
 def candy_cane(t, n):
-    return [COLORS.RED if int(i + t * 10) % 10 < 5 else COLORS.WHITE for i in range(n)]
+    return [C.RED if int(i + t * 10) % 10 < 5 else C.WHITE for i in range(n)]
 
 def twinkle(t, n):
     out = []

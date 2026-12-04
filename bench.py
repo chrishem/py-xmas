@@ -12,10 +12,10 @@
 """
 import inspect, sys
 import classic, effects, rig
-from colors import COLORS
+from colors import COLORS as C
 
 DEFAULT_PROP = "bench"
-CYCLE = [COLORS.RED, COLORS.GREEN, COLORS.BLUE, COLORS.WHITE]   # 2 s each
+CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)
            for name, f in inspect.getmembers(module, inspect.isfunction)
            if not name.startswith("_") and f.__module__ == module.__name__
@@ -31,14 +31,14 @@ def pixels(mode, t, points):
         return [effects._hue(t / 10 + i / count) for i in range(count)]
     if mode == "chase":
         head = int(t * 10) % count          # 10 pixels per second
-        return [COLORS.WHITE if i == head else COLORS.OFF for i in range(count)]
+        return [C.WHITE if i == head else C.OFF for i in range(count)]
     if mode == "cycle":
         return [CYCLE[int(t / 2) % len(CYCLE)]] * count
-    return [COLORS[mode]] * count
+    return [C[mode]] * count
 
 
 def main():
-    modes = (*COLORS, "cycle", "chase", "wheel", *EFFECTS)
+    modes = (*C, "cycle", "chase", "wheel", *EFFECTS)
     args = sys.argv[1:]
     if "gradfill" in args:          # [prop ...] gradfill direction color color ...
         i = args.index("gradfill")
