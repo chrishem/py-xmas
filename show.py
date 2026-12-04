@@ -32,7 +32,7 @@ def main():
     try:
         while True:
             for seconds, scene in SHOW:
-				start = time.monotonic()
+                start = time.monotonic()
                 end = start + seconds
                 while time.monotonic() < end:
                     out.send(render(props, scene, time.monotonic() - start))
