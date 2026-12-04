@@ -35,26 +35,27 @@ port=6
 model="models/coro_cane.xml"
 mirror=true
 
+
 [[prop]]
-name="joy"
-port=47
-model="models/joy.xml"
-#mirror=true
+name="bench"
+port=45
+pixels=100
 
 [[prop]]
 name="flood1"
-port=45
+port=46
 pixels=1
 maxbrite=0.5
 balance=[1.0,0.88,0.55]	# RGB
 
 [[prop]]
 name="flood2"
-port=45
+port=46
 pixels=1
 maxbrite=0.5
 
 [[prop]]
-name="bench"
-port=46
-pixels=100
+name="joy"
+port=47
+model="models/joy.xml"
+#mirror=true
