@@ -10,8 +10,16 @@ def stripes(t, points):
             for p in points]
 
 
+def _flat_fallback(points, axis):
+    """A straight string (no model) has every v at 0, so a fill along v would
+    light everything at once; use the other axis when this one has no spread."""
+    values = [p[axis] for p in points if p]
+    return 1 - axis if values and min(values) == max(values) else axis
+
+
 def _fill(t, points, axis, backwards):
     """Fill each prop with red over 4 seconds along axis 0 (u) or 1 (v)."""
+    axis = _flat_fallback(points, axis)
     values = [p[axis] for p in points if p]
     low, high = min(values), max(values)
     span = (high - low) or 1
@@ -64,7 +72,8 @@ def gradfill(direction, colors, seconds=4, hold=1):
         mix = x * (len(stops) - 1) - i
         return tuple(a + (b - a) * mix for a, b in zip(stops[i], stops[i + 1]))
 
-    def effect(t, points):
+    def effect(t, points, axis=axis):
+        axis = _flat_fallback(points, axis)
         values = [p[axis] for p in points if p]
         low, high = min(values), max(values)
         span = (high - low) or 1
