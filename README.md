@@ -1,0 +1,72 @@
+# py-xmas
+
+Holiday pixel shows in Python: effects render to a frame, sent over DDP to a Falcon F48 (original v3, firmware 2.59). No sequencer. Needs Python 3.11+, standard library only.
+
+## Usage
+
+```bash
+python3 rig.py              # show port / start channel / pixel table
+python3 push_f48.py         # dry run, changes nothing
+python3 push_f48.py --push  # back up to backups/, configure F48, verify
+python3 show.py             # run the show; Ctrl-C blacks out
+python3 bench.py [red|green|blue|white|chase]   # test the "bench" prop only
+```
+
+Run one sender at a time. After changing ports, order or pixel counts in `props.toml`, push again.
+
+## props.toml
+
+```toml
+f48_ip = "10.35.9.10"      # the F48's existing address; not set by push_f48.py
+
+[[prop]]
+name = "cane_left"         # unique
+port = 1                   # 1-48
+model = "models/cane50.xml"
+mirror = true              # optional: flip left/right
+
+[[prop]]
+name = "bench"
+port = 45
+pixels = 100               # no model: straight string
+```
+
+Props sharing a port are daisy-chained in file order, nearest the controller first.
+
+## Models
+
+xLights `.xmodel` files, saved in `models/` as `.xml`. A `.csv` of `index,u,v` also works.
+
+## Effects and scenes
+
+An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop, with `v` pointing down; an entry can be `None`.
+
+Add effects to `effects.py`, then list scenes in `show.py`:
+
+```python
+SHOW = [
+    (20, {"*": effects.stripes}),                        # (seconds, {prop or "*": effect})
+    (10, {"joy": effects.fill, "*": effects.rainbow}),
+]
+```
+
+Available: `stripes`, `fill`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`.
+
+## Brightness and gamma
+
+- `BRIGHTNESS` in `lights.py` is the dimming control.
+- F48 ports are set to 100% brightness, gamma 1.0, on its Output Settings page. `push_f48.py` keeps those values.
+- Only the two rainbow effects apply gamma (2.6).
+
+## Other files
+
+| File | Purpose |
+|---|---|
+| `lights.py` | DDP sender, `FPS`, `BRIGHTNESS` (its built-in demo is obsolete; don't run it) |
+| `rig.py` | Loads `props.toml` and models |
+| `xmodel2csv.py` | xmodel parser; also a CLI converter |
+| `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |
+
+## Version 2
+
+- Per-prop placement and real size in yard coordinates.
