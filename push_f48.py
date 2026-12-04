@@ -6,12 +6,12 @@ python3 push_f48.py --push   backs up, writes, then reads back to verify
 
 HTTP requests follow xLights' Falcon.cpp.
 """
-import sys, time, urllib.request
+import re, sys, time, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import rig
 
-F48V3, DDP_MODE, PORTS, TOTAL = 7, "64", 48, 1024
+F48V3, DDP_MODE, PORTS, TOTAL = 7, 64, 48, 1024
 
 
 def http(ip, path, body=None):
@@ -23,6 +23,12 @@ def http(ip, path, body=None):
 def status(ip):
     return {e.tag: (e.text or "").strip()
             for e in ET.fromstring(http(ip, "/status.xml"))}
+
+
+def in_ddp_mode(ip):
+    """Read the home page's hidden mode field; status.xml <m> is not it."""
+    found = re.search(r'id="m"\s+value="(\d+)"', http(ip, "/"))
+    return bool(found) and int(found.group(1)) & 0xFE == DDP_MODE
 
 
 def bank_sizes(table):
@@ -73,7 +79,7 @@ def verify(ip, table):
            for e in root}
     bad = [f"port {p}: wanted {(ch, n)}, got {got.get(p)}"
            for p, (ch, n, _) in table.items() if got.get(p) != (ch, n)]
-    if status(ip).get("m") != DDP_MODE:
+    if not in_ddp_mode(ip):
         bad.append("controller is not in DDP mode")
     return bad
 
@@ -83,7 +89,8 @@ def main():
     table = rig.port_table(props)
     banks = bank_sizes(table)
     info = status(ip)
-    print(f"F48 at {ip}: firmware {info.get('fv')}, mode {info.get('m')}")
+    was_ddp = in_ddp_mode(ip)
+    print(f"F48 at {ip}: firmware {info.get('fv')}, DDP mode: {'yes' if was_ddp else 'no'}")
     if info.get("p") != str(F48V3):
         raise SystemExit(f"Not an original F48 (product code {info.get('p')})")
 
@@ -101,7 +108,7 @@ def main():
     Path(f"f48-backup-{stamp}-status.xml").write_text(http(ip, "/status.xml"))
 
     http(ip, "/index.htm", f"c={DDP_MODE}&d=1")
-    if info.get("m") != DDP_MODE:
+    if not was_ddp:
         print("Waiting for the F48 to reboot...")
         time.sleep(20)
 
