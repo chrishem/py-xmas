@@ -5,11 +5,12 @@
 ./bench.py flood2                same, on the prop named flood2
 ./bench.py flood2 red            hold one color (red, green, blue, white)
 ./bench.py flood1 flood2 wheel   color wheel, 10 s per turn
+./bench.py 'flood*' wheel        patterns work; quote them so the shell leaves them alone
 ./bench.py chase                 walk one white pixel down the string
 ./bench.py sparkle               run any effect from effects.py or classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
 """
-import inspect, signal, sys, time
+import fnmatch, inspect, signal, sys, time
 import classic, effects, lights, rig
 
 DEFAULT_PROP = "bench"
@@ -28,7 +29,7 @@ def pixels(mode, t, points):
     if mode == "wheel":
         return [effects._hue(t / 10 + i / count) for i in range(count)]
     if mode == "chase":
-        head = int(t * 5) % count          # 10 pixels per second
+        head = int(t * 10) % count          # 10 pixels per second
         return [COLORS["white"] if i == head else (0, 0, 0) for i in range(count)]
     if mode == "cycle":
         mode = list(COLORS)[int(t / 2) % len(COLORS)]
@@ -57,7 +58,11 @@ def main():
     names = args or [DEFAULT_PROP]
     ip, props = rig.load()
     known = {p.name: p for p in props}
-    unknown = [n for n in names if n not in known]
+    matched, unknown = [], []
+    for n in names:
+        hits = [k for k in known if fnmatch.fnmatchcase(k, n)]
+        (matched if hits else unknown).extend(hits or [n])
+    names = list(dict.fromkeys(matched))        # drop repeats, keep order
     if unknown:
         raise SystemExit(f"No prop or mode {unknown}.\nProps: " + ", ".join(known)
                          + "\nModes: " + ", ".join(modes))
