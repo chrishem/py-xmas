@@ -1,28 +1,31 @@
 #!/usr/bin/env python3
 """Cycle through every effect in effects.py and classic.py on one or more props
-(default "bench"); everything else stays dark. Runs through them once;
-Ctrl-C stops early.
+(default "bench"); everything else stays dark. Runs through them once.
 
 ./demo.py                        10 s per effect on the bench prop
 ./demo.py -t 15 joy 'cane*'      15 s each; quote patterns so the shell leaves them alone
+
+Keys while it runs (no Enter needed):
+  f  favorite the current effect (press again to undo)
+  n  skip to the next effect
+  q  stop (Ctrl-C works too)
+At the end it lists the favorites as a SHOW list to paste into show.py.
 """
-import argparse
+import argparse, json, select, sys, termios, tty
 import classic, effects, rig
 
 DEFAULT_PROP = "bench"
 SKIP = {"blackout", "gradfill", "delay", "freeze"}   # dark, or need arguments
 
 # gradfill needs a direction and colors, so it runs with these presets
-GRADFILLS = {
-    "gradfill up red,white": ("up", ["red", "white"]),
-    "gradfill ltr red,white,green": ("ltr", ["red", "white", "green"]),
-    "gradfill down rainbow": ("down", ["red", "orange", "yellow", "green",
-                                       "blue", "purple"]),
-}
+GRADFILLS = [("up", ["red", "white"]),
+             ("ltr", ["red", "white", "green"]),
+             ("down", ["red", "orange", "yellow", "green", "blue", "purple"])]
 
 
 def demo_effects():
-    """[(name, effect)] in file order; aliases such as fill = fill_up once."""
+    """[(name, effect, code for show.py)] in file order; aliases such as
+    fill = fill_up appear once."""
     found, seen = [], set()
     for module in (effects, classic):
         for name, f in vars(module).items():
@@ -30,13 +33,51 @@ def demo_effects():
                     and not name.startswith("_") and name not in SKIP
                     and f not in seen):
                 seen.add(f)
-                found.append((name, f))
-    found += [(name, effects.gradfill(*args)) for name, args in GRADFILLS.items()]
+                found.append((name, f, f"{module.__name__}.{name}"))
+    for direction, colors in GRADFILLS:
+        found.append((f"gradfill {direction} {','.join(colors)}",
+                      effects.gradfill(direction, colors),
+                      f"effects.gradfill({json.dumps(direction)}, {json.dumps(colors)})"))
     return found
 
 
+class Keys:
+    """Single keypresses from the terminal without waiting for Enter.
+    Does nothing when stdin is not a terminal (piped, or run from cron)."""
+    def __enter__(self):
+        self.saved = None
+        if sys.stdin.isatty():
+            self.saved = termios.tcgetattr(sys.stdin)
+            tty.setcbreak(sys.stdin)        # Ctrl-C still interrupts
+        return self
+
+    def read(self):
+        if self.saved is None:
+            return ""
+        keys = ""
+        while select.select([sys.stdin], [], [], 0)[0]:
+            keys += sys.stdin.read(1)
+        return keys
+
+    def __exit__(self, *exc):
+        if self.saved is not None:
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.saved)
+
+
+def show_list(faves, seconds, names):
+    """SHOW lines for show.py; names are the prop names, or ["*"] for all."""
+    lines = ["SHOW = ["]
+    for name, code in faves:
+        scene = ", ".join(f"{json.dumps(n)}: {code}" for n in names)
+        lines.append(f"    ({seconds:g}, {{{scene}}}),   # {name}")
+    return "\n".join(lines + ["]"])
+
+
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(
+        description=__doc__.split("\n\n")[0],
+        epilog=__doc__.split("\n\n", 2)[2],
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-t", "--seconds", type=float, default=10,
                     help="seconds per effect (default 10)")
     ap.add_argument("props", nargs="*", default=[DEFAULT_PROP],
@@ -51,19 +92,42 @@ def main():
                  + ", ".join(p.name for p in props))
     playlist = demo_effects()
     print(f"{len(playlist)} effects, {args.seconds:g} s each, on "
-          + ", ".join(p.name for p in targets) + ". Ctrl-C stops early.")
-    shown = None
+          + ", ".join(p.name for p in targets)
+          + ".  f = favorite, n = next, q = quit")
+    step, began, faves = -1, 0.0, {}
 
     def frame(t, prop):
-        nonlocal shown
-        step = min(int(t // args.seconds), len(playlist) - 1)
-        name, effect = playlist[step]
-        if step != shown:
-            shown = step
-            print(f"[{step + 1}/{len(playlist)}] {name}", flush=True)
-        return effect(t - step * args.seconds, prop.points)   # each starts at t=0
+        nonlocal step, began
+        if prop is targets[0]:              # once per frame, not once per prop
+            keys = keys_in.read()
+            if "q" in keys:
+                raise StopIteration
+            if "f" in keys and step >= 0:
+                name, _, code = playlist[step]
+                if faves.pop(step, None):
+                    print(f"      unfavorited {name}", flush=True)
+                else:
+                    faves[step] = (name, code)
+                    print(f"    * favorited {name}", flush=True)
+            if step < 0 or "n" in keys or t - began >= args.seconds:
+                step, began = step + 1, t
+                if step == len(playlist):
+                    raise StopIteration
+                print(f"[{step + 1}/{len(playlist)}] {playlist[step][0]}", flush=True)
+        return playlist[step][1](t - began, prop.points)   # each starts at t=0
 
-    rig.play(ip, props, targets, frame, duration=len(playlist) * args.seconds)
+    with Keys() as keys_in:
+        rig.play(ip, props, targets, frame)
+
+    if not faves:
+        print("No favorites.")
+        return
+    everything = {p.name for p in targets} == {p.name for p in props}
+    names = ["*"] if everything else [p.name for p in targets]
+    print(f"\nFavorites ({len(faves)}). For show.py"
+          + (", which also needs 'import classic'" if any(
+              c.startswith("classic.") for _, c in faves.values()) else "") + ":\n")
+    print(show_list([faves[i] for i in sorted(faves)], args.seconds, names))
 
 
 if __name__ == "__main__":

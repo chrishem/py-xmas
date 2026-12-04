@@ -94,8 +94,8 @@ def _stop(signum, frame):
 
 
 def play(ip, props, targets, frame, duration=None):
-    """Send frames for `duration` seconds (None: forever) or until Ctrl-C, kill
-    or hangup, then black out everything.
+    """Send frames for `duration` seconds (None: forever), until Ctrl-C, kill
+    or hangup, or until frame raises StopIteration; then black out everything.
     frame(t, prop) -> colors for one target prop; t is seconds since start.
     Props not in targets stay dark."""
     out = lights.DDP(ip)
@@ -115,7 +115,7 @@ def play(ip, props, targets, frame, duration=None):
             out.send(bytes(buf))
             next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
             time.sleep(max(0, next_frame - time.monotonic()))
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, StopIteration):
         pass
     finally:
         for _ in range(3):          # blackout; repeated in case a UDP packet drops
