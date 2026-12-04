@@ -28,7 +28,7 @@ def pixels(mode, t, points):
     if mode == "wheel":
         return [effects._hue(t / 10 + i / count) for i in range(count)]
     if mode == "chase":
-        head = int(t * 10) % count          # 10 pixels per second
+        head = int(t * 5) % count          # 10 pixels per second
         return [COLORS["white"] if i == head else (0, 0, 0) for i in range(count)]
     if mode == "cycle":
         mode = list(COLORS)[int(t / 2) % len(COLORS)]

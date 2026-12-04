@@ -6,13 +6,13 @@ f48_ip="10.35.9.10"
 [[prop]]
 name="cane_left"        # first in chain, hook faces left
 port=1
-model="models/cane50.xml"
+model="models/coro_cane.xml"
 mirror=true
 
 [[prop]]
 name="cane_right"       # second in chain, hook faces right
 port=1
-model="models/cane50.xml"
+model="models/coro_cane.xml"
 
 [[prop]]
 name="chromawreath"
