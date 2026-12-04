@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cycle through every effect in effects.py and classic.py on one or more props
-(default "bench"); everything else stays dark. Loops until Ctrl-C.
+(default "bench"); everything else stays dark. Runs through them once;
+Ctrl-C stops early.
 
 ./demo.py                        10 s per effect on the bench prop
 ./demo.py -t 15 joy 'cane*'      15 s each; quote patterns so the shell leaves them alone
@@ -50,19 +51,19 @@ def main():
                  + ", ".join(p.name for p in props))
     playlist = demo_effects()
     print(f"{len(playlist)} effects, {args.seconds:g} s each, on "
-          + ", ".join(p.name for p in targets) + ". Ctrl-C to stop.")
+          + ", ".join(p.name for p in targets) + ". Ctrl-C stops early.")
     shown = None
 
     def frame(t, prop):
         nonlocal shown
-        step = int(t // args.seconds)
-        name, effect = playlist[step % len(playlist)]
+        step = min(int(t // args.seconds), len(playlist) - 1)
+        name, effect = playlist[step]
         if step != shown:
             shown = step
-            print(f"[{step % len(playlist) + 1}/{len(playlist)}] {name}", flush=True)
+            print(f"[{step + 1}/{len(playlist)}] {name}", flush=True)
         return effect(t - step * args.seconds, prop.points)   # each starts at t=0
 
-    rig.play(ip, props, targets, frame)
+    rig.play(ip, props, targets, frame, duration=len(playlist) * args.seconds)
 
 
 if __name__ == "__main__":
