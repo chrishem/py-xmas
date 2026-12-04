@@ -2,10 +2,7 @@
 form as effects.py. They follow wiring order and apply no gamma, as the sketch did.
 t is seconds since the scene started."""
 import random
-
-OFF, WHITE = (0, 0, 0), (1, 1, 1)
-RED, GREEN, BLUE = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-ORANGE = (0x4D / 255, 0x26 / 255, 0)
+from colors import COLORS as C
 
 _SEED = random.randrange(1 << 30)   # different patterns on each run
 _memory = {}                        # effects that build on earlier frames
@@ -29,7 +26,7 @@ def _remember(key, t, new):
 
 
 def blackout(t, points):                         # ANIM_0
-    return [OFF] * len(points)
+    return [C.OFF] * len(points)
 
 
 def wipe_inward(t, points):                      # ANIM_4
@@ -38,7 +35,7 @@ def wipe_inward(t, points):                      # ANIM_4
     period = (n // 2 + 1) * 0.025 + 0.5
     wipe, into = divmod(t, period)
     new = _random_color(_rng("wipe", int(wipe)))
-    old = _random_color(_rng("wipe", int(wipe) - 1)) if wipe else OFF
+    old = _random_color(_rng("wipe", int(wipe) - 1)) if wipe else C.OFF
     reach = int(into / 0.025)
     return [new if min(i, n - i) <= reach else old for i in range(n)]
 
@@ -46,7 +43,7 @@ def wipe_inward(t, points):                      # ANIM_4
 def confetti(t, points):                         # ANIM_5
     """A random pixel gets a random color, 200 times a second."""
     n = len(points)
-    s = _remember(("confetti", n), t, lambda: {"px": [OFF] * n})
+    s = _remember(("confetti", n), t, lambda: {"px": [C.OFF] * n})
     while s["steps"] < int(t / 0.005):
         s["px"][s["rng"].randrange(n)] = _random_color(s["rng"])
         s["steps"] += 1
@@ -73,13 +70,13 @@ def _sparkles(t, out, count=8, max_wait=1.0, numblinks=5):
         if t >= stop:
             s["sparks"][k] = spark(s["rng"], t)
         elif t >= start and (t - start) % (on + off) < on:
-            out[px] = WHITE
+            out[px] = C.WHITE
     return out
 
 
 def sparkle(t, points):                          # ANIM_7, flicker fixed
     """Red/green swapping every 2.5 s, with white sparkles."""
-    return _sparkles(t, [(RED, GREEN)[int(t / 2.5) % 2]] * len(points))
+    return _sparkles(t, [(C.RED, C.GREEN)[int(t / 2.5) % 2]] * len(points))
 
 
 def sparkle_rainbow(t, points):
@@ -88,7 +85,7 @@ def sparkle_rainbow(t, points):
 
 
 def holiday_colors(t, points):                   # ANIM_8
-    colors = [RED, BLUE, ORANGE, GREEN, WHITE]
+    colors = [C.RED, C.BLUE, C.ARDUINO_ORANGE, C.GREEN, C.WHITE]
     return [colors[i % 5] for i in range(len(points))]
 
 
@@ -114,7 +111,7 @@ def random_fade(t, points):                      # ANIM_12
     """All pixels fade to a random color (1.4 s), hold 0.25 s, repeat."""
     step, into = divmod(t, 1.65)
     new = _random_color(_rng("fade", int(step)))
-    old = _random_color(_rng("fade", int(step) - 1)) if step else OFF
+    old = _random_color(_rng("fade", int(step) - 1)) if step else C.OFF
     mix = min(into / 1.4, 1)
     return [tuple(a + (b - a) * mix for a, b in zip(old, new))] * len(points)
 
@@ -122,10 +119,10 @@ def random_fade(t, points):                      # ANIM_12
 def red_green_flip(t, points):                   # ANIM_13
     """Starts all red; a random pixel flips red/green 40 times a second."""
     n = len(points)
-    s = _remember(("flip", n), t, lambda: {"px": [RED] * n})
+    s = _remember(("flip", n), t, lambda: {"px": [C.RED] * n})
     while s["steps"] < int(t / 0.025):
         i = s["rng"].randrange(n)
-        s["px"][i] = GREEN if s["px"][i] == RED else RED
+        s["px"][i] = C.GREEN if s["px"][i] == C.RED else C.RED
         s["steps"] += 1
     return list(s["px"])
 

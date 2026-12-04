@@ -3,7 +3,7 @@
 
 ./bench.py                       cycle red, green, blue, white
 ./bench.py flood2                same, on the prop named flood2
-./bench.py flood2 red            hold one color (red, green, blue, white)
+./bench.py flood2 red            hold one color (any name in colors.py)
 ./bench.py flood1 flood2 wheel   color wheel, 10 s per turn
 ./bench.py 'flood*' wheel        patterns work; quote them so the shell leaves them alone
 ./bench.py chase                 walk one white pixel down the string
@@ -12,9 +12,10 @@
 """
 import inspect, sys
 import classic, effects, rig
+from colors import COLORS as C
 
 DEFAULT_PROP = "bench"
-COLORS = {"red": (1, 0, 0), "green": (0, 1, 0), "blue": (0, 0, 1), "white": (1, 1, 1)}
+CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)
            for name, f in inspect.getmembers(module, inspect.isfunction)
            if not name.startswith("_") and f.__module__ == module.__name__
@@ -30,14 +31,14 @@ def pixels(mode, t, points):
         return [effects._hue(t / 10 + i / count) for i in range(count)]
     if mode == "chase":
         head = int(t * 10) % count          # 10 pixels per second
-        return [COLORS["white"] if i == head else (0, 0, 0) for i in range(count)]
+        return [C.WHITE if i == head else C.OFF for i in range(count)]
     if mode == "cycle":
-        mode = list(COLORS)[int(t / 2) % len(COLORS)]
-    return [COLORS[mode]] * count
+        return [CYCLE[int(t / 2) % len(CYCLE)]] * count
+    return [C[mode]] * count
 
 
 def main():
-    modes = (*COLORS, "cycle", "chase", "wheel", *EFFECTS)
+    modes = (*C, "cycle", "chase", "wheel", *EFFECTS)
     args = sys.argv[1:]
     if "gradfill" in args:          # [prop ...] gradfill direction color color ...
         i = args.index("gradfill")

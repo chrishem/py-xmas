@@ -53,6 +53,8 @@ SHOW = [
 
 Available: `stripes`, `fill`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`.
 
+Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
+
 ## Brightness and gamma
 
 - `BRIGHTNESS` in `lights.py` is the dimming control.
@@ -64,6 +66,7 @@ Available: `stripes`, `fill`, `color_wipe`, `theater_chase`, `rainbow`, `theater
 | File | Purpose |
 |---|---|
 | `lights.py` | DDP sender, `FPS`, `BRIGHTNESS` (its built-in demo is obsolete; don't run it) |
+| `colors.py` | Named colors (`COLORS.RED`, `COLORS["red"]`) |
 | `rig.py` | Loads `props.toml` and models |
 | `xmodel2csv.py` | xmodel parser; also a CLI converter |
 | `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |
