@@ -8,6 +8,7 @@
 Keys while it runs (no Enter needed):
   f  favorite the current effect (press again to undo)
   n  skip to the next effect
+  p  go back to the previous effect
   q  stop (Ctrl-C works too)
 At the end it lists the favorites as a SHOW list to paste into show.py.
 """
@@ -93,7 +94,7 @@ def main():
     playlist = demo_effects()
     print(f"{len(playlist)} effects, {args.seconds:g} s each, on "
           + ", ".join(p.name for p in targets)
-          + ".  f = favorite, n = next, q = quit")
+          + ".  f = favorite, n = next, p = previous, q = quit")
     step, began, faves = -1, 0.0, {}
 
     def frame(t, prop):
@@ -109,7 +110,10 @@ def main():
                 else:
                     faves[step] = (name, code)
                     print(f"    * favorited {name}", flush=True)
-            if step < 0 or "n" in keys or t - began >= args.seconds:
+            if "p" in keys and step >= 0:
+                step, began = max(step - 1, 0), t
+                print(f"[{step + 1}/{len(playlist)}] {playlist[step][0]}", flush=True)
+            elif step < 0 or "n" in keys or t - began >= args.seconds:
                 step, began = step + 1, t
                 if step == len(playlist):
                     raise StopIteration
