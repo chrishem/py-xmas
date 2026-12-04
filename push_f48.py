@@ -12,6 +12,7 @@ from pathlib import Path
 import rig
 
 F48V3, DDP_MODE, PORTS, TOTAL = 7, 64, 48, 1024
+BACKUPS = Path(__file__).resolve().parent / "backups"
 
 
 def http(ip, path, body=None):
@@ -104,8 +105,9 @@ def main():
         return
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    Path(f"f48-backup-{stamp}-strings.xml").write_text(strings)
-    Path(f"f48-backup-{stamp}-status.xml").write_text(http(ip, "/status.xml"))
+    BACKUPS.mkdir(exist_ok=True)
+    (BACKUPS / f"f48-backup-{stamp}-strings.xml").write_text(strings)
+    (BACKUPS / f"f48-backup-{stamp}-status.xml").write_text(http(ip, "/status.xml"))
 
     http(ip, "/index.htm", f"c={DDP_MODE}&d=1")
     if not was_ddp:
