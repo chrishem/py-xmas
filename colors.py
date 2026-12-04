@@ -22,6 +22,27 @@ class Colors:
     ORANGE = (0.3, 0.15, 0)
     PURPLE = (0.5, 0, 1)
 
+    # More common colors. Pixels show green and blue stronger than a screen
+    # does, so warm colors here use less green than their web/CSS values.
+    # Not yet checked on the props; tune by eye and edit here.
+    CYAN = (0, 1, 1)
+    MAGENTA = (1, 0, 1)
+    PINK = (1, 0.15, 0.3)
+    HOT_PINK = (1, 0, 0.4)
+    CRIMSON = (1, 0, 0.08)
+    AMBER = (1, 0.35, 0)
+    GOLD = (1, 0.5, 0)
+    LIME = (0.5, 1, 0)
+    MINT = (0.2, 1, 0.4)
+    TEAL = (0, 0.5, 0.4)
+    SKY_BLUE = (0.2, 0.5, 1)
+    ICE_BLUE = (0.4, 0.7, 1)
+    NAVY = (0, 0, 0.3)
+    VIOLET = (0.6, 0, 1)
+    LAVENDER = (0.5, 0.3, 1)
+    WARM_WHITE = (1, 0.6, 0.25)     # incandescent-like
+    COOL_WHITE = (0.8, 0.9, 1)
+
     # Half brightness, for theater_chase (strandtest's 127 of 255)
     DIM_WHITE = (0.5, 0.5, 0.5)
     DIM_RED = (0.5, 0, 0)
