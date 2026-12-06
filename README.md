@@ -49,8 +49,8 @@ A group plays several props as one, so an effect runs across all of them. Member
 ```toml
 [[group]]
 name = "Eaves"
-members = ["Eaves North", "Eaves South"]   # in order along the line
-reverse = ["Eaves North"]                  # members wired the other way
+members = ["N_Eaves", "S_Eaves"]   # in order along the line
+reverse = ["N_Eaves"]                  # members wired the other way
 ```
 
 ## Models

@@ -48,35 +48,35 @@ pixels=100
 # reverse: members wired the other way along the line.
 [[group]]
 name="Eaves"
-members=["Eaves North", "Eaves South"]	# north end -> south end
-reverse=["Eaves North"]			# both eaves run middle-out
+members=["N_Eaves", "S_Eaves"]	# north end -> south end
+reverse=["N_Eaves"]			# both eaves run middle-out
 
 # --- More group examples (uncomment to use) ---
 # Both canes as one prop, side by side. Each keeps its model shape;
-# Cane North's own mirror=true above still applies inside the group.
+# N_Cane's own mirror=true above still applies inside the group.
 #[[group]]
 #name="Canes"
-#members=["Cane South", "Cane North"]	# left to right
+#members=["S_Cane", "N_Cane"]	# left to right
 #
 # The whole roofline plus the canes: index-based effects (chases, wipes)
 # run north end -> south end -> south cane -> north cane.
 #[[group]]
 #name="Front"
-#members=["Eaves North", "Eaves South", "Cane South", "Cane North"]
-#reverse=["Eaves North"]
+#members=["N_Eaves", "S_Eaves", "S_Cane", "N_Cane"]
+#reverse=["N_Eaves"]
 #
 # reverse on a model flips only the pixel order (a chase runs the other way
 # round the cane); the shape stays put. Use mirror on the prop to flip it.
 #[[group]]
-#name="Canes Reverse"
-#members=["Cane South", "Cane North"]
-#reverse=["Cane South", "Cane North"]
+#name="Canes_Rev"
+#members=["S_Cane", "N_Cane"]
+#reverse=["S_Cane", "N_Cane"]
 #
 # A prop may be in several groups and still be used on its own by name.
 # Both floods as one 2-pixel line:
 #[[group]]
 #name="Floods"
-#members=["FHB North", "FHB South"]
+#members=["N_FHB", "S_FHB"]
 
 # --- Null pixel examples (add to a [[prop]]) ---
 # nulls=[[start, count], ...]: start is the 0-based pixel in the prop's own
