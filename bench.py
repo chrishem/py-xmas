@@ -9,7 +9,8 @@
 ./bench.py chase                 walk one white pixel down the string
 ./bench.py sparkle               run any effect from effects.py or classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
-./bench.py Eaves larson blue      Larson scanner in any color (default red)
+./bench.py Eaves larson_1_4      Larson scanner, ready-made (larson_CENTER_FADE)
+./bench.py Eaves larson 3 4 blue  any center and fade size, optional color (default red)
 """
 import inspect, sys
 import classic, effects, rig
@@ -20,7 +21,7 @@ CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)
            for name, f in inspect.getmembers(module, inspect.isfunction)
            if not name.startswith("_") and f.__module__ == module.__name__
-           and name not in ("gradfill", "delay", "freeze", "solid", "scanner")}   # these build effects
+           and name not in ("gradfill", "delay", "freeze", "solid", "larson")}   # these build effects
 
 
 def pixels(mode, t, points):
@@ -51,9 +52,14 @@ def main():
         except ValueError as e:
             raise SystemExit(str(e))
         mode, args = "gradfill", args[:i]
-    elif len(args) >= 2 and args[-2] == "larson" and args[-1] in C:   # larson color
-        EFFECTS["larson"] = effects.scanner(args[-1])
-        mode, args = "larson", args[:-2]
+    elif "larson" in args:          # [prop ...] larson centerpix fadepix [color]
+        i = args.index("larson")
+        try:
+            EFFECTS["larson"] = effects.larson(int(args[i + 1]), int(args[i + 2]),
+                                               *args[i + 3:i + 4])
+        except (IndexError, ValueError, KeyError):
+            raise SystemExit("usage: ./bench.py [prop ...] larson centerpix fadepix [color]")
+        mode, args = "larson", args[:i]
     else:
         mode = args.pop() if args and args[-1] in modes else "cycle"
     ip, props, virtual = rig.load()

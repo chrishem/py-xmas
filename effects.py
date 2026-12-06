@@ -149,27 +149,33 @@ def theater_chase_rainbow(t, points):
             for i in range(n)]
 
 
-def scanner(color="red", tail=4, seconds=2):
-    """Build a Larson (Knight Rider) scanner. The head is full `color` (a name
-    from colors.py or an (r, g, b) tuple) with `tail` pixels fading to black on
-    each side. The head runs pixel 0 to the last pixel and back, one pass per
-    `seconds`, bouncing when the head reaches the end (the tail runs off the
-    end). The head moves between pixels smoothly, so it suits any length.
-    Follows wiring order (pixel index)."""
+def larson(centerpix=1, fadepix=4, color="red", seconds=2):
+    """Build a Larson (Knight Rider) scanner: `centerpix` full-color pixels with
+    `fadepix` pixels fading to black on each side. color: a name from colors.py
+    or an (r, g, b) tuple. The midpoint of the center runs from the first pixel
+    to the last and back, one pass per `seconds`, bouncing when it reaches the
+    end (the rest runs off the end). It moves between pixels smoothly, so it
+    suits any length. Follows wiring order (pixel index).
+    In show.py: {"S_Eaves": effects.larson(1, 4)}."""
     rgb = C[color] if isinstance(color, str) else tuple(color)
-    reach = tail + 1                 # the first dark pixel, counted from the head
+    half = (centerpix - 1) / 2       # center pixels each side of the midpoint
+    reach = fadepix + 1              # the first dark pixel, counted from the center's edge
 
     def effect(t, points):
         n = len(points)
         phase = (t / seconds) % 2
-        head = (n - 1) * (phase if phase <= 1 else 2 - phase)
+        mid = (n - 1) * (phase if phase <= 1 else 2 - phase)
         out = []
         for i, p in enumerate(points):
-            level = max(0.0, 1 - abs(i - head) / reach) ** 2
+            past = max(0.0, abs(i - mid) - half)
+            level = max(0.0, 1 - past / reach) ** 2
             out.append(C.OFF if p is None or not level
                        else tuple(c * level for c in rgb))
         return out
     return effect
 
 
-larson = scanner()      # red, 4-pixel tails, 2 s per pass
+# Ready-made scanners (red), for bench.py and demo.py: larson_CENTER_FADE
+larson_1_4 = larson(1, 4)
+larson_3_4 = larson(3, 4)
+larson_1_8 = larson(1, 8)
