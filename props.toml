@@ -3,37 +3,37 @@
 f48_ip="10.35.9.10"
 
 [[prop]]
-name="Eaves South"
+name="S_Eaves"
 port=4
 pixels=100
 #maxbrite=0.5
 
 [[prop]]
-name="Eaves North"
+name="N_Eaves"
 port=3
 pixels=100
 
 [[prop]]
-name="Cane North"
+name="N_Cane"
 port=2
 model="models/coro_cane.xml"
 mirror=true
 
 [[prop]]
-name="Cane South"
+name="S_Cane"
 port=1
 model="models/coro_cane.xml"
 
 
 [[prop]]
-name="FHB South"
+name="S_FHB"
 port=5
 pixels=1
 maxbrite=0.5
 balance=[1.0,0.88,0.55]	# RGB
 
 [[prop]]
-name="FHB North"
+name="N_FHB"
 port=6
 pixels=1
 maxbrite=0.5
