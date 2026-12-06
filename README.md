@@ -34,13 +34,33 @@ pixels = 100               # no model: straight string
 
 Props sharing a port are daisy-chained in file order, nearest the controller first.
 
+Null pixels take up a slot in the string but stay dark, and effects never see them: an f-amp, pixels you skip at the start of a prop, or a gap between chained props.
+
+```toml
+[[prop]]
+name = "joy"
+port = 7
+model = "models/joy.xml"
+null_start = 1             # optional: f-amp before the first pixel
+null_end = 0               # optional: dark pixels after the last one
+```
+
+A group plays several props as one straight line, so an effect runs across all of them. Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.
+
+```toml
+[[group]]
+name = "Eaves"
+members = ["Eaves North", "Eaves South"]   # in order along the line
+reverse = ["Eaves North"]                  # members wired the other way
+```
+
 ## Models
 
 xLights `.xmodel` files, saved in `models/` as `.xml`. A `.csv` of `index,u,v` also works.
 
 ## Effects and scenes
 
-An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop, with `v` pointing down; an entry can be `None`.
+An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop or group, lit pixels only, with `v` pointing down; an entry can be `None`.
 
 Add effects to `effects.py`, then list scenes in `show.py`:
 

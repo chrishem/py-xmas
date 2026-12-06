@@ -52,11 +52,11 @@ def main():
         mode, args = "gradfill", args[:i]
     else:
         mode = args.pop() if args and args[-1] in modes else "cycle"
-    ip, props = rig.load()
-    targets, unknown = rig.select(props, args or [DEFAULT_PROP])
+    ip, props, groups = rig.load()
+    targets, unknown = rig.select(props + groups, args or [DEFAULT_PROP])
     if unknown:
         raise SystemExit(f"No prop or mode {unknown}.\nProps: "
-                         + ", ".join(p.name for p in props)
+                         + ", ".join(p.name for p in props + groups)
                          + "\nModes: " + ", ".join(modes))
     rig.play(ip, props, targets, lambda t, p: pixels(mode, t, p.points))
 

@@ -18,11 +18,41 @@ class Prop:
     start: int = 0    # first pixel in the DDP buffer
     maxbrite: float = lights.BRIGHTNESS   # ceiling, 0..1 of full output
     balance: tuple = (1, 1, 1)   # per-channel R, G, B scale, for white balance
+    null_start: int = 0   # dark pixels (f-amp, unused) before the first lit one
+    null_end: int = 0     # dark pixels after the last lit one
+
+    @property
+    def size(self):
+        """Pixels this prop takes in the string, nulls included."""
+        return self.null_start + len(self.points) + self.null_end
 
     def encode(self, colors):
-        """Effect colors (0..1) -> bytes, never above maxbrite."""
-        return bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
-                     for rgb in colors for c, k in zip(rgb, self.balance))
+        """Effect colors (0..1), one per point -> bytes for the whole prop,
+        nulls dark, never above maxbrite."""
+        return (bytes(self.null_start * 3)
+                + bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
+                        for rgb in colors for c, k in zip(rgb, self.balance))
+                + bytes(self.null_end * 3))
+
+    def write(self, buf, colors):
+        data = self.encode(colors)
+        buf[self.start * 3:self.start * 3 + len(data)] = data
+
+
+@dataclass
+class Group:
+    """Several props played as one straight line. Effects see one point per
+    lit pixel, in line order; each member keeps its own maxbrite and balance."""
+    name: str
+    members: list     # [(Prop, reversed)] in line order
+    points: list
+
+    def write(self, buf, colors):
+        i = 0
+        for prop, backwards in self.members:
+            part = list(colors[i:i + len(prop.points)])
+            i += len(prop.points)
+            prop.write(buf, part[::-1] if backwards else part)
 
 
 def normalize(raw, count):
@@ -70,12 +100,35 @@ def load(config=HERE / "props.toml"):
         balance = tuple(spec.get("balance", (1, 1, 1)))
         if len(balance) != 3 or not all(0 <= k <= 1 for k in balance):
             raise SystemExit(f"{name}: balance must be three values from 0 to 1")
-        props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance))
+        nulls = spec.get("null_start", 0), spec.get("null_end", 0)
+        if not all(isinstance(n, int) and n >= 0 for n in nulls):
+            raise SystemExit(f"{name}: null_start and null_end must be whole numbers, 0 or more")
+        props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance,
+                          null_start=nulls[0], null_end=nulls[1]))
     props.sort(key=lambda p: p.port)     # stable: keeps chain order
     offset = 0
     for p in props:
-        p.start, offset = offset, offset + len(p.points)
-    return cfg["f48_ip"], props
+        p.start, offset = offset, offset + p.size
+    return cfg["f48_ip"], props, load_groups(cfg, props)
+
+
+def load_groups(cfg, props):
+    known = {p.name: p for p in props}
+    groups = []
+    for spec in cfg.get("group", []):
+        name, members = spec["name"], spec["members"]
+        reverse = set(spec.get("reverse", []))
+        if name in known or name in (g.name for g in groups):
+            raise SystemExit(f"group {name}: name already used")
+        missing = [m for m in members + list(reverse) if m not in known]
+        if missing:
+            raise SystemExit(f"group {name}: no prop named {missing}")
+        if extra := reverse - set(members):
+            raise SystemExit(f"group {name}: reverse names non-members {sorted(extra)}")
+        n = sum(len(known[m].points) for m in members)
+        groups.append(Group(name, [(known[m], m in reverse) for m in members],
+                            [(i / max(n - 1, 1), 0.0) for i in range(n)]))
+    return groups
 
 
 def select(props, patterns):
@@ -96,10 +149,10 @@ def _stop(signum, frame):
 def play(ip, props, targets, frame, duration=None):
     """Send frames for `duration` seconds (None: forever), until Ctrl-C, kill
     or hangup, or until frame raises StopIteration; then black out everything.
-    frame(t, prop) -> colors for one target prop; t is seconds since start.
-    Props not in targets stay dark."""
+    frame(t, target) -> colors for one target (prop or group); t is seconds
+    since start. Props not in targets stay dark."""
     out = lights.DDP(ip)
-    buf = bytearray(sum(len(p.points) for p in props) * 3)
+    buf = bytearray(sum(p.size for p in props) * 3)
     # kill and a closed terminal / dropped SSH session must black out too
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGHUP, _stop)
@@ -110,8 +163,7 @@ def play(ip, props, targets, frame, duration=None):
             if duration is not None and t >= duration:
                 break
             for p in targets:
-                data = p.encode(frame(t, p))
-                buf[p.start * 3:p.start * 3 + len(data)] = data
+                p.write(buf, frame(t, p))
             out.send(bytes(buf))
             next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
             time.sleep(max(0, next_frame - time.monotonic()))
@@ -128,7 +180,7 @@ def port_table(props):
     table = {}
     for p in props:
         ch, n, names = table.get(p.port, (p.start * 3 + 1, 0, []))
-        table[p.port] = (ch, n + len(p.points), names + [p.name])
+        table[p.port] = (ch, n + p.size, names + [p.name])
     return table
 
 

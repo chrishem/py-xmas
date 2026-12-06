@@ -46,7 +46,7 @@ def virtual_strings(props):
     """{port: [(start channel, pixels, name), ...]}, one per prop, chain order."""
     ports = {}
     for p in props:
-        ports.setdefault(p.port, []).append((p.start * 3 + 1, len(p.points), p.name))
+        ports.setdefault(p.port, []).append((p.start * 3 + 1, p.size, p.name))
     return ports
 
 
@@ -97,7 +97,7 @@ def verify(ip, wanted):
 
 
 def main():
-    ip, props = rig.load()
+    ip, props, _ = rig.load()
     table = rig.port_table(props)
     banks = bank_sizes(table)
     info = status(ip)

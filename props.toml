@@ -43,3 +43,10 @@ balance=[1.0,0.88,0.55]	# RGB
 name="Inside Tree"
 port=13
 pixels=100
+
+# Groups play several props as one straight line, in members order.
+# reverse: members wired the other way along the line.
+[[group]]
+name="Eaves"
+members=["Eaves North", "Eaves South"]	# north end -> south end
+reverse=["Eaves North"]			# both eaves run middle-out
