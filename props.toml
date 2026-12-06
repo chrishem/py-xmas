@@ -40,7 +40,7 @@ maxbrite=0.5
 balance=[1.0,0.88,0.55]	# RGB
 
 [[prop]]
-name="Inside Tree"
+name="InsideTree"
 port=13
 pixels=100
 
