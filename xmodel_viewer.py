@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Draw an xLights model's grid: every cell, with pixel numbers where pixels sit.
 
-./xmodel_view.py models/coro_cane.xml              write coro_cane.svg (open in a browser)
-./xmodel_view.py models/coro_cane.xml --text       print a text grid instead
-./xmodel_view.py models/joy.xml -o joy.svg --cell 18 --no-path
-./xmodel_view.py models/joy.xml --csv > joy_pixels.csv     index,node,row,col,u,v
+./xmodel_viewer.py models/coro_cane.xml              write coro_cane.svg and open it
+                                                     (ImageMagick display, if DISPLAY is set)
+./xmodel_viewer.py models/coro_cane.xml --text       print a text grid instead
+./xmodel_viewer.py models/joy.xml -o joy.svg --cell 18 --no-path --no-show
+./xmodel_viewer.py models/joy.xml --csv > joy_pixels.csv     index,node,row,col,u,v
 
 Numbers are wiring order, 1 = first pixel after the controller. Colors run from
 blue (first) to red (last); the gray line joins consecutive pixels."""
-import argparse, colorsys, sys
+import argparse, colorsys, os, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from xmodel2csv import convert, nodes
@@ -89,6 +90,7 @@ def main():
                     help="print index,node,row,col,u,v for every pixel (rig.py can read it)")
     ap.add_argument("--text", action="store_true", help="print a text grid instead of an SVG")
     ap.add_argument("--no-path", action="store_true", help="omit the line joining consecutive pixels")
+    ap.add_argument("--no-show", action="store_true", help="just write the SVG; don't open it")
     a = ap.parse_args()
     el, found = load(a.model)
     rows, cols = size(el, found)
@@ -107,6 +109,14 @@ def main():
     out = Path(a.output or Path(a.model).with_suffix(".svg").name)
     out.write_text(svg(found, rows, cols, a.cell, not a.no_path))
     print(f"{len(found)} pixels on a {rows} x {cols} grid -> {out}")
+    if a.no_show:
+        return
+    if os.environ.get("DISPLAY") and shutil.which("display"):
+        # own session, so the window stays open after this script exits
+        subprocess.Popen(["display", str(out)], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        print("Not opening it: needs DISPLAY set (ssh -X) and ImageMagick's display.")
 
 
 if __name__ == "__main__":
