@@ -45,7 +45,7 @@ def grid_rows(grid):
     return {r for r, c in grid}
 
 
-def svg(found, rows, cols, cell, path_line):
+def svg(found, rows, cols, cell, path_line, font=1.0):
     n = len(found)
     margin = 40
     w, h = cols * cell + 2 * margin, rows * cell + 2 * margin
@@ -74,8 +74,9 @@ def svg(found, rows, cols, cell, path_line):
         hue = 0.66 * (1 - (i - 1) / max(n - 1, 1))       # blue -> red
         fill = "#%02x%02x%02x" % tuple(int(255 * v) for v in colorsys.hsv_to_rgb(hue, .75, .95))
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{cell * .46:.1f}" fill="{fill}" stroke="#333" stroke-width=".6"/>')
-        digits = len(str(i))
-        out.append(f'<text x="{x:.1f}" y="{y + cell * .13:.1f}" font-size="{cell * (.5 if digits < 3 else .4):.1f}" '
+        # largest size whose digits still fit inside the circle (monospace ~.6em wide), times --font
+        size = font * cell * min(.62, .88 / (.6 * len(str(i))))
+        out.append(f'<text x="{x:.1f}" y="{y + size * .35:.1f}" font-size="{size:.1f}" font-weight="bold" '
                    f'text-anchor="middle" fill="#000">{i}</text>')
     out.append("</svg>")
     return "\n".join(out)
@@ -85,7 +86,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("model")
     ap.add_argument("-o", "--output")
-    ap.add_argument("--cell", type=int, default=16, help="cell size in pixels (default 16)")
+    ap.add_argument("--cell", type=int, default=24, help="cell size in pixels (default 24)")
+    ap.add_argument("--font", type=float, default=1.0,
+                    help="scale pixel-number labels (default 1.0 = as big as fits the circle)")
     ap.add_argument("--csv", action="store_true",
                     help="print index,node,row,col,u,v for every pixel (rig.py can read it)")
     ap.add_argument("--text", action="store_true", help="print a text grid instead of an SVG")
@@ -107,7 +110,7 @@ def main():
             print(f"{node - 1},{node},{r},{c},{u:.4f},{v:.4f}")
         return
     out = Path(a.output or Path(a.model).with_suffix(".svg").name)
-    out.write_text(svg(found, rows, cols, a.cell, not a.no_path))
+    out.write_text(svg(found, rows, cols, a.cell, not a.no_path, a.font))
     print(f"{len(found)} pixels on a {rows} x {cols} grid -> {out}")
     if a.no_show:
         return
