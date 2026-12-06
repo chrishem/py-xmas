@@ -147,3 +147,29 @@ def theater_chase_rainbow(t, points):
     step, n = int(t / STEP), len(points)
     return [_hue(step / 90 + i / n) if i % 3 == step % 3 else C.OFF
             for i in range(n)]
+
+
+def scanner(color="red", tail=4, seconds=2):
+    """Build a Larson (Knight Rider) scanner. The head is full `color` (a name
+    from colors.py or an (r, g, b) tuple) with `tail` pixels fading to black on
+    each side. The head runs pixel 0 to the last pixel and back, one pass per
+    `seconds`, bouncing when the head reaches the end (the tail runs off the
+    end). The head moves between pixels smoothly, so it suits any length.
+    Follows wiring order (pixel index)."""
+    rgb = C[color] if isinstance(color, str) else tuple(color)
+    reach = tail + 1                 # the first dark pixel, counted from the head
+
+    def effect(t, points):
+        n = len(points)
+        phase = (t / seconds) % 2
+        head = (n - 1) * (phase if phase <= 1 else 2 - phase)
+        out = []
+        for i, p in enumerate(points):
+            level = max(0.0, 1 - abs(i - head) / reach) ** 2
+            out.append(C.OFF if p is None or not level
+                       else tuple(c * level for c in rgb))
+        return out
+    return effect
+
+
+larson = scanner()      # red, 4-pixel tails, 2 s per pass

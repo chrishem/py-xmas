@@ -16,7 +16,7 @@ import argparse, json, select, sys, termios, tty
 import classic, effects, rig
 
 DEFAULT_PROP = "bench"
-SKIP = {"blackout", "gradfill", "delay", "freeze", "solid"}   # dark, or need arguments
+SKIP = {"blackout", "gradfill", "delay", "freeze", "solid", "scanner"}   # dark, or need arguments
 
 # gradfill needs a direction and colors, so it runs with these presets
 GRADFILLS = [("up", ["red", "white"]),

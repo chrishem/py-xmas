@@ -86,7 +86,7 @@ SHOW = [
 
 A plain color in place of an effect holds steady: `C.WHITE`, `"white"` or `(1, 0.5, 0)`. In code, `effects.solid(C.WHITE)` builds the same effect.
 
-Available: `stripes`, `fill`, `solid(color)`, `gradfill(...)`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`.
+Available: `stripes`, `fill`, `solid(color)`, `gradfill(...)`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`, `larson`, `scanner(color, tail=4, seconds=2)` (Larson/Knight Rider: full-color head, tail fading to black on each side, bouncing when the head reaches either end; `larson` is the red default).
 
 Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
 
