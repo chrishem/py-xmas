@@ -149,7 +149,7 @@ def theater_chase_rainbow(t, points):
             for i in range(n)]
 
 
-def larson(centerpix=1, fadepix=4, color="red", seconds=2):
+def larson(centerpix=5, fadepix=3, seconds=2, color="red"):
     """Build a Larson (Knight Rider) scanner: `centerpix` full-color pixels with
     `fadepix` pixels fading to black on each side. color: a name from colors.py
     or an (r, g, b) tuple. The midpoint of the center runs from the first pixel
@@ -176,6 +176,7 @@ def larson(centerpix=1, fadepix=4, color="red", seconds=2):
 
 
 # Ready-made scanners (red), for bench.py and demo.py: larson_CENTER_FADE
+larson_5_3 = larson()            # the defaults
 larson_1_4 = larson(1, 4)
 larson_3_4 = larson(3, 4)
 larson_1_8 = larson(1, 8)

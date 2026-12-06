@@ -9,8 +9,9 @@
 ./bench.py chase                 walk one white pixel down the string
 ./bench.py sparkle               run any effect from effects.py or classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
-./bench.py Eaves larson_1_4      Larson scanner, ready-made (larson_CENTER_FADE)
-./bench.py Eaves larson 3 4 blue  any center and fade size, optional color (default red)
+./bench.py Eaves larson           Larson scanner: 5 full-color pixels, 3-pixel fades, red
+./bench.py Eaves larson_1_4      ready-made scanners are named larson_CENTER_FADE
+./bench.py Eaves larson 3 4 2 blue  center, fade, then optional seconds per pass (2) and color (red)
 """
 import inspect, sys
 import classic, effects, rig
@@ -52,13 +53,18 @@ def main():
         except ValueError as e:
             raise SystemExit(str(e))
         mode, args = "gradfill", args[:i]
-    elif "larson" in args:          # [prop ...] larson centerpix fadepix [color]
+    elif "larson" in args:          # [prop ...] larson [centerpix fadepix [seconds]] [color]
         i = args.index("larson")
         try:
-            EFFECTS["larson"] = effects.larson(int(args[i + 1]), int(args[i + 2]),
-                                               *args[i + 3:i + 4])
-        except (IndexError, ValueError, KeyError):
-            raise SystemExit("usage: ./bench.py [prop ...] larson centerpix fadepix [color]")
+            numbers = [float(a) for a in args[i + 1:i + 4] if a not in C]
+            colors = args[i + 1 + len(numbers):]
+            if len(numbers) == 1 or len(colors) > 1:
+                raise ValueError
+            options = {"color": colors[0]} if colors else {}
+            sizes = [int(x) for x in numbers[:2]]
+            EFFECTS["larson"] = effects.larson(*sizes, *numbers[2:], **options)
+        except (ValueError, KeyError):
+            raise SystemExit("usage: ./bench.py [prop ...] larson [centerpix fadepix [seconds]] [color]")
         mode, args = "larson", args[:i]
     else:
         mode = args.pop() if args and args[-1] in modes else "cycle"
