@@ -19,6 +19,6 @@ class Backend:
     def set_led(self, led_index: int, on: bool) -> None:
         buf = bytearray(sum(p.size for p in self.props) * 3)
         if on:
-            p = (self.prop.start + self.prop.null_start + led_index) * 3
+            p = (self.prop.start + self.prop.slot(led_index)) * 3
             buf[p:p + 3] = bytes([min(LEVEL, int(self.prop.maxbrite * 255))] * 3)
         self.out.send(bytes(buf))

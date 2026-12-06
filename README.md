@@ -34,15 +34,14 @@ pixels = 100               # no model: straight string
 
 Props sharing a port are daisy-chained in file order, nearest the controller first.
 
-Null pixels take up a slot in the string but stay dark, and effects never see them: an f-amp, pixels you skip at the start of a prop, or a gap between chained props.
+Null pixels take up a slot in the string but stay dark, and effects never see them: an f-amp, pixels you skip, or a gap between chained props. `nulls` is a list of `[start, count]` runs, any number, anywhere; `start` is the 0-based pixel in the prop's own string, counting the nulls themselves. The string is the lit pixels (`pixels` or the model) plus all the nulls.
 
 ```toml
 [[prop]]
 name = "joy"
 port = 7
 model = "models/joy.xml"
-null_start = 1             # optional: f-amp before the first pixel
-null_end = 0               # optional: dark pixels after the last one
+nulls = [[0, 1], [40, 2]]  # optional: f-amp first; pixels 40-41 dark
 ```
 
 A group plays several props as one, so an effect runs across all of them. Members sit side by side, left to right in `members` order, bottoms lined up, one pixel spacing apart, and are scaled together like one model. A modeled member keeps its shape (with its own `mirror`); a straight string is a horizontal line. Each model is scaled to its own size first, so members come out about the same size whatever their real size. Index-based effects run in `members` order. `reverse` flips a member's pixel order; a straight string's line follows that order, and a model keeps its shape (use `mirror` to flip it). Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.

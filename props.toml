@@ -79,6 +79,11 @@ reverse=["Eaves North"]			# both eaves run middle-out
 #members=["FHB North", "FHB South"]
 
 # --- Null pixel examples (add to a [[prop]]) ---
-# null_start=1	# an f-amp, or a pixel to skip, before the first lit pixel
-# null_end=2	# dark pixels after the last lit one, e.g. a gap before the
-# 		# next prop chained on the same port
+# nulls=[[start, count], ...]: start is the 0-based pixel in the prop's own
+# string, counting the nulls. Any number of runs; the string is the lit
+# pixels plus every null.
+# nulls=[[0, 1]]		# an f-amp before the first lit pixel
+# nulls=[[0, 1], [51, 1]]	# f-amp, 50 lit, a second f-amp, then the rest
+# pixels=100
+# nulls=[[100, 3]]		# 100 lit, then 3 dark: a gap before the next
+# 				# prop chained on the same port

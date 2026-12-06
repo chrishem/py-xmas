@@ -18,22 +18,30 @@ class Prop:
     start: int = 0    # first pixel in the DDP buffer
     maxbrite: float = lights.BRIGHTNESS   # ceiling, 0..1 of full output
     balance: tuple = (1, 1, 1)   # per-channel R, G, B scale, for white balance
-    null_start: int = 0   # dark pixels (f-amp, unused) before the first lit one
-    null_end: int = 0     # dark pixels after the last lit one
+    nulls: tuple = ()     # ((start, count), ...) dark pixels; start is the
+                          # 0-based pixel in the prop's string, nulls counted
     modeled: bool = False # points come from a model, not a straight string
 
     @property
     def size(self):
         """Pixels this prop takes in the string, nulls included."""
-        return self.null_start + len(self.points) + self.null_end
+        return len(self.points) + sum(n for _, n in self.nulls)
+
+    def slot(self, i):
+        """Pixel in the prop's string of lit pixel (point) i."""
+        for start, count in self.nulls:
+            if start <= i:
+                i += count
+        return i
 
     def encode(self, colors):
         """Effect colors (0..1), one per point -> bytes for the whole prop,
         nulls dark, never above maxbrite."""
-        return (bytes(self.null_start * 3)
-                + bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
-                        for rgb in colors for c, k in zip(rgb, self.balance))
-                + bytes(self.null_end * 3))
+        data = bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
+                     for rgb in colors for c, k in zip(rgb, self.balance))
+        for start, count in self.nulls:      # ascending, so starts line up
+            data = data[:start * 3] + bytes(count * 3) + data[start * 3:]
+        return data
 
     def write(self, buf, colors):
         data = self.encode(colors)
@@ -102,17 +110,34 @@ def load(config=HERE / "props.toml"):
         balance = tuple(spec.get("balance", (1, 1, 1)))
         if len(balance) != 3 or not all(0 <= k <= 1 for k in balance):
             raise SystemExit(f"{name}: balance must be three values from 0 to 1")
-        nulls = spec.get("null_start", 0), spec.get("null_end", 0)
-        if not all(isinstance(n, int) and n >= 0 for n in nulls):
-            raise SystemExit(f"{name}: null_start and null_end must be whole numbers, 0 or more")
+        nulls = load_nulls(name, spec.get("nulls", []), len(points))
         props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance,
-                          null_start=nulls[0], null_end=nulls[1],
+                          nulls=nulls,
                           modeled="model" in spec))
     props.sort(key=lambda p: p.port)     # stable: keeps chain order
     offset = 0
     for p in props:
         p.start, offset = offset, offset + p.size
     return cfg["f48_ip"], props, load_groups(cfg, props)
+
+
+def load_nulls(name, spec, lit):
+    """nulls=[[start, count], ...] -> sorted tuple, checked to fit the string."""
+    try:
+        nulls = sorted((int(s), int(n)) for s, n in spec)
+    except (TypeError, ValueError):
+        raise SystemExit(f"{name}: nulls must be [[start, count], ...]")
+    end = 0                      # first pixel after the previous run
+    for start, count in nulls:
+        if count < 1 or start < end:
+            raise SystemExit(f"{name}: nulls {[start, count]} overlaps another"
+                             " run or has a count under 1")
+        end = start + count
+    size = lit + sum(n for _, n in nulls)
+    if nulls and nulls[-1][0] + nulls[-1][1] > size:
+        raise SystemExit(f"{name}: nulls run past the end of its "
+                         f"{size}-pixel string")
+    return tuple(nulls)
 
 
 def load_groups(cfg, props):
