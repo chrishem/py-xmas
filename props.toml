@@ -88,7 +88,15 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 # the second loop is the outer one (check by eye):
 # subs={Inside="1-66", Outside="67-132"}
 
-# --- Null pixel examples (add to a [[prop]]) ---
+# --- Null pixel examples ---
+# [[null]] is count dark pixels in a port's chain, at its place in the file
+# among that port's [[prop]] entries (an f-amp, or a gap between props).
+# It can't be targeted. Here, one f-amp after N_Eaves on port 3:
+#[[null]]
+#port=3
+#count=1
+#
+# Or inside a prop (add to a [[prop]]):
 # nulls=[[start, count], ...]: start is the 0-based pixel in the prop's own
 # string, counting the nulls. Any number of runs; the string is the lit
 # pixels plus every null.

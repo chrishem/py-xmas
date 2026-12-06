@@ -42,6 +42,10 @@ name = "joy"
 port = 7
 model = "models/joy.xml"
 nulls = [[0, 1], [40, 2]]  # optional: f-amp first; pixels 40-41 dark
+
+[[null]]                   # 2 dark pixels chained after joy, in file order
+port = 7
+count = 2
 ```
 
 A sub is part of a prop, targeted as `"prop/sub"` in show, demo and bench. Effects see only its pixels, rescaled to fill 0..1, and the rest of the prop is left alone, so two subs of one prop can run different effects. It uses the prop's `maxbrite` and `balance`. Ranges use xLights syntax (1-based, `"1-10,15,30-20"`; a backwards range runs backwards). A model's own `<subModel type="ranges">` entries are read automatically; `subs` adds to or replaces them. In show.py a named sub is drawn after its prop, so the prop (or `"*"`) covers the rest.

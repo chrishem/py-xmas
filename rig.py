@@ -142,6 +142,8 @@ def load_subs(prop, spec):
 def load_points(spec):
     if "model" not in spec:
         n = spec["pixels"]
+        if n == 0:
+            return []
         return [(i / max(n - 1, 1), 0.0) for i in range(n)]
     path = HERE / spec["model"]
     if path.suffix == ".csv":
@@ -158,7 +160,13 @@ def load(config=HERE / "props.toml"):
     with open(config, "rb") as f:
         cfg = tomllib.load(f)
     props, names, subs = [], set(), []
-    for spec in cfg["prop"]:
+    for spec in chain_order(config, cfg):
+        if spec.get("null"):         # [[null]]: dark pixels in a port's chain
+            if not isinstance(spec.get("count"), int) or spec["count"] < 1:
+                raise SystemExit(f"[[null]] on port {spec.get('port')}: "
+                                 "count must be a whole number, 1 or more")
+            spec = {"name": f"null {len(props) + 1}", "port": spec["port"],
+                    "pixels": 0, "nulls": [[0, spec["count"]]]}
         name, port = spec["name"], spec["port"]
         if name in names:
             raise ValueError(f"duplicate prop name: {name}")
@@ -166,7 +174,7 @@ def load(config=HERE / "props.toml"):
             raise ValueError(f"{name}: port must be 1-48")
         names.add(name)
         points = load_points(spec)
-        if spec.get("mirror"):
+        if spec.get("mirror") and points:
             right = max(p[0] for p in points if p)
             points = [p and (right - p[0], p[1]) for p in points]
         maxbrite = spec.get("maxbrite", lights.BRIGHTNESS)
@@ -186,6 +194,21 @@ def load(config=HERE / "props.toml"):
         p.start, offset = offset, offset + p.size
     # virtual targets: groups, then subs ("prop/sub")
     return cfg["f48_ip"], props, load_groups(cfg, props) + subs
+
+
+def chain_order(config, cfg):
+    """[[prop]] and [[null]] entries in file order. tomllib keeps each kind
+    in its own list, so the headers' order is read from the file itself."""
+    with open(config) as f:
+        heads = (line.split("#")[0].replace(" ", "").strip() for line in f)
+        kinds = [h[2:-2] for h in heads if h in ("[[prop]]", "[[null]]")]
+    if (kinds.count("prop"), kinds.count("null")) != (
+            len(cfg.get("prop", [])), len(cfg.get("null", []))):
+        raise SystemExit(f"{config}: write [[prop]] and [[null]] headers "
+                         "on lines of their own")
+    lists = {"prop": iter(cfg.get("prop", [])),
+             "null": iter({**n, "null": True} for n in cfg.get("null", []))}
+    return [next(lists[k]) for k in kinds]
 
 
 def load_nulls(name, spec, lit):
@@ -218,6 +241,8 @@ def load_groups(cfg, props):
         missing = [m for m in members + list(reverse) if m not in known]
         if missing:
             raise SystemExit(f"group {name}: no prop named {missing}")
+        if empty := [m for m in members if not known[m].points]:
+            raise SystemExit(f"group {name}: {empty} have no lit pixels")
         if extra := reverse - set(members):
             raise SystemExit(f"group {name}: reverse names non-members {sorted(extra)}")
         parts = [(known[m], m in reverse) for m in members]
@@ -262,7 +287,7 @@ def row(parts):
 def select(props, patterns):
     """Props whose names match any of the shell-style patterns, in pattern
     order, no repeats. Returns (matched props, patterns that matched nothing)."""
-    known = {p.name: p for p in props}
+    known = {p.name: p for p in props if p.points}     # not [[prop]] null=N
     matched, unknown = [], []
     for pat in patterns:
         hits = [k for k in known if fnmatch.fnmatchcase(k, pat)]
