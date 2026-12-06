@@ -21,8 +21,7 @@ def render(props, scene, t):
     for p in props:
         effect = scene.get(p.name, scene.get("*"))
         if effect:
-            data = bytes(int(c * lights.BRIGHTNESS * 255)
-                         for rgb in effect(t, p.points) for c in rgb)
+            data = p.encode(effect(t, p.points))   # maxbrite + balance
             buf[p.start * 3:p.start * 3 + len(data)] = data
     return bytes(buf)
 
