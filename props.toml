@@ -2,60 +2,44 @@
 # Swap "pixels" for model="models/xxx.xmodel" as you add models.
 f48_ip="10.35.9.10"
 
-# Both on port 1, listed in daisy-chain order
 [[prop]]
-name="cane_left"        # first in chain, hook faces left
-port=1
-model="models/coro_cane.xml"
-mirror=true
-
-[[prop]]
-name="cane_right"       # second in chain, hook faces right
-port=1
-model="models/coro_cane.xml"
-
-[[prop]]
-name="chromawreath"
-port=3
-model="models/chromawreath24.xml"
-
-[[prop]]
-name="stocking"
+name="Eaves South"
 port=4
-model="models/chromastocking.xml"
+pixels=100
+#maxbrite=0.5
 
 [[prop]]
-name="coro_cane_right"
-port=5
-model="models/coro_cane.xml"
-
-[[prop]]
-name="coro_cane_left"
-port=6
-model="models/coro_cane.xml"
-mirror=true
-
-
-[[prop]]
-name="bench"
-port=45
+name="Eaves North"
+port=3
 pixels=100
 
 [[prop]]
-name="flood1"
-port=46
+name="Cane North"
+port=2
+model="models/coro_cane.xml"
+mirror=true
+
+[[prop]]
+name="Cane South"
+port=1
+model="models/coro_cane.xml"
+
+
+[[prop]]
+name="FHB South"
+port=5
 pixels=1
 maxbrite=0.5
 balance=[1.0,0.88,0.55]	# RGB
 
 [[prop]]
-name="flood2"
-port=46
+name="FHB North"
+port=6
 pixels=1
 maxbrite=0.5
+balance=[1.0,0.88,0.55]	# RGB
 
 [[prop]]
-name="joy"
-port=47
-model="models/joy.xml"
-#mirror=true
+name="Inside Tree"
+port=13
+pixels=100

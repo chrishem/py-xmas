@@ -102,20 +102,20 @@ def main():
     banks = bank_sizes(table)
     info = status(ip)
     was_ddp = in_ddp_mode(ip)
-    print(f"F48 at {ip}: firmware {info.get('fv')}, DDP mode: {'yes' if was_ddp else 'no'}")
+    print(f"\nF48 at {ip}: firmware {info.get('fv')}, DDP mode: {'yes' if was_ddp else 'no'}")
     if info.get("p") != str(F48V3):
         raise SystemExit(f"Not an original F48 (product code {info.get('p')})")
 
     strings = http(ip, "/strings.xml")
-    print("Will set DDP mode, start channel 1, and:")
+    print("\nWill set DDP mode, start channel 1, and:")
     chains = virtual_strings(props)
     for port, chain in chains.items():
         for vs, (ch, n, name) in enumerate(chain, 1):
-            label = f"port {port}" + (f" string {vs}" if len(chain) > 1 else "")
-            print(f"  {label}: channel {ch}, {n} pixels ({name})")
-    print(f"All other ports: 1 pixel. Bank sizes: {banks}")
+            label = f"port {port:02d}" + (f" string {vs}" if len(chain) > 1 else "")
+            print(f"  {label}: channel {ch:5d}, {n:4d} pixels ({name})")
+    print(f"\nAll other ports: 1 pixel. Bank sizes: {banks}")
     if "--push" not in sys.argv:
-        print("Dry run. Add --push to apply.")
+        print("\nDry run. Add --push to apply.\n")
         return
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -136,7 +136,7 @@ def main():
     bad = verify(ip, wanted)
     if bad:
         raise SystemExit("VERIFY FAILED:\n  " + "\n  ".join(bad))
-    print("Done. Read-back matches props.toml.")
+    print("\nDone. \nRead-back matches props.toml.\n")
 
 
 if __name__ == "__main__":

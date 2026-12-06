@@ -5,14 +5,14 @@ import effects, lights, rig, classic
 
 # (seconds, {prop name or "*" for everything else: effect})
 SHOW = [
-    (10, {"bench": effects.rainbow}),   # rainbow
-    (10, {"bench": classic.wipe_inward}),   # wipe_inward
-    (10, {"bench": classic.confetti}),   # confetti
-    (10, {"bench": classic.sparkle_rainbow}),   # sparkle_rainbow
-    (10, {"bench": classic.rainbow_chase}),   # rainbow_chase
-    (10, {"bench": classic.random_fade}),   # random_fade
-    (10, {"bench": classic.sparkle_flip}),   # sparkle_flip
-    (10, {"bench": effects.gradfill("down", ["red", "orange", "yellow", "green", "blue", "purple"])}),   # gradfill down red,orange,yellow,green,blue,purple
+    (60, {"bench": effects.rainbow}),   # rainbow
+    (60, {"bench": classic.wipe_inward}),   # wipe_inward
+    (60, {"bench": classic.confetti}),   # confetti
+    (60, {"bench": classic.sparkle_rainbow}),   # sparkle_rainbow
+    (60, {"bench": classic.rainbow_chase}),   # rainbow_chase
+    (60, {"bench": classic.random_fade}),   # random_fade
+    (60, {"bench": classic.sparkle_flip}),   # sparkle_flip
+    (60, {"bench": effects.gradfill("down", ["red", "orange", "yellow", "green", "blue", "purple"])}),   # gradfill down red,orange,yellow,green,blue,purple
 ]
 
 
