@@ -7,9 +7,13 @@
 ./xmodel_viewer.py models/joy.xml -o joy.svg --cell 18 --no-path --no-show
 ./xmodel_viewer.py models/joy.xml --csv > joy_pixels.csv     index,node,row,col,u,v
 
-Numbers are wiring order, 1 = first pixel after the controller. Colors run from
-blue (first) to red (last); the gray line joins consecutive pixels."""
-import argparse, os, shutil, subprocess, sys
+./xmodel_viewer.py models/coro_cane.xml --browser    open it in a web browser instead
+
+Numbers are wiring order, 1 = first pixel after the controller; the gray line
+joins consecutive pixels. In a browser, hovering a pixel enlarges it and shows
+its row/col, and clicking pins it (click again to unpin). ImageMagick's display
+draws a still image, so none of that works there."""
+import argparse, os, webbrowser, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from xmodel2csv import convert, nodes
@@ -45,11 +49,26 @@ def grid_rows(grid):
     return {r for r, c in grid}
 
 
+# Hover/click behaviour, all inside the SVG. Only a browser runs it; still-image viewers ignore it.
+STYLE = """
+.px { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform .12s; }
+.px:hover, .px.pin { transform: scale(3); }
+.px:hover circle, .px.pin circle { fill: #ffd; stroke: #000; stroke-width: .4; }
+.px.pin circle { fill: #ff6; }
+"""
+# SVG has no z-index, so move the hovered/pinned pixel to the end to draw it on top.
+SCRIPT = """<![CDATA[
+addEventListener('mouseover', e => { const g = e.target.closest('.px'); if (g && g.nextElementSibling) g.parentNode.appendChild(g); });
+addEventListener('click', e => { const g = e.target.closest('.px'); if (g) g.classList.toggle('pin'); });
+]]>"""
+
+
 def svg(found, rows, cols, cell, path_line, font=1.0):
     margin = 40
     w, h = cols * cell + 2 * margin, rows * cell + 2 * margin
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
-           f'font-family="monospace"><rect width="100%" height="100%" fill="#fff"/>']
+           f'font-family="monospace"><style>{STYLE}</style><script>{SCRIPT}</script>'
+           f'<rect width="100%" height="100%" fill="#fff"/>']
     # light grid lines, with a darker line and label every 10 cells
     for c in range(cols + 1):
         x, major = margin + c * cell, c % 10 == 0
@@ -70,11 +89,12 @@ def svg(found, rows, cols, cell, path_line, font=1.0):
     for i in sorted(found):
         r, c = found[i]
         x, y = centre(r, c)
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{cell * .46:.1f}" fill="#fff" stroke="#333" stroke-width=".6"/>')
+        out.append(f'<g class="px"><title>pixel {i}  (row {r}, col {c})</title>'
+                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{cell * .46:.1f}" fill="#fff" stroke="#333" stroke-width=".6"/>')
         # largest size whose digits still fit inside the circle (monospace ~.6em wide), times --font
         size = font * cell * min(.62, .88 / (.6 * len(str(i))))
         out.append(f'<text x="{x:.1f}" y="{y + size * .35:.1f}" font-size="{size:.1f}" font-weight="bold" '
-                   f'text-anchor="middle" fill="#000">{i}</text>')
+                   f'text-anchor="middle" fill="#000">{i}</text></g>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -90,6 +110,8 @@ def main():
                     help="print index,node,row,col,u,v for every pixel (rig.py can read it)")
     ap.add_argument("--text", action="store_true", help="print a text grid instead of an SVG")
     ap.add_argument("--no-path", action="store_true", help="omit the line joining consecutive pixels")
+    ap.add_argument("--browser", action="store_true",
+                    help="open it in a web browser (hover/click to enlarge pixels) instead of display")
     ap.add_argument("--no-show", action="store_true", help="just write the SVG; don't open it")
     a = ap.parse_args()
     el, found = load(a.model)
@@ -111,12 +133,18 @@ def main():
     print(f"{len(found)} pixels on a {rows} x {cols} grid -> {out}")
     if a.no_show:
         return
+    if a.browser:
+        if not webbrowser.open(out.resolve().as_uri()):
+            print(f"No browser found; open {out.resolve()} in one.")
+        return
     if os.environ.get("DISPLAY") and shutil.which("display"):
         # own session, so the window stays open after this script exits
         subprocess.Popen(["display", str(out)], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         print("Not opening it: needs DISPLAY set (ssh -X) and ImageMagick's display.")
+        return
+    print("display shows a still image; open the SVG in a browser (or use --browser) to hover/click pixels.")
 
 
 if __name__ == "__main__":
