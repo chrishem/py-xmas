@@ -9,6 +9,8 @@
 ./bench.py chase                 walk one white pixel down the string
 ./bench.py sparkle               run any effect from effects.py or classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
+./bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip
+                                 each mode applies to the props before it
 """
 import inspect, sys
 import classic, effects, rig
@@ -23,7 +25,9 @@ EFFECTS = {name: f for module in (effects, classic)
 
 
 def pixels(mode, t, points):
-    """RGB tuples (0..1) for one prop at time t."""
+    """RGB tuples (0..1) for one prop at time t. mode is a name or a callable."""
+    if callable(mode):
+        return mode(t, points)
     if mode in EFFECTS:
         return EFFECTS[mode](t, points)
     count = len(points)
@@ -37,29 +41,56 @@ def pixels(mode, t, points):
     return [C[mode]] * count
 
 
+def parse(args, modes):
+    """[prop ...] mode [prop ...] mode ... -> [(patterns, mode)].
+    Each mode applies to the props since the previous mode; props with no
+    mode after them get "cycle", and a mode with no props gets the bench."""
+    runs, pats = [], []
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a == "gradfill":         # gradfill direction color color ...
+            n = 0
+            while n < len(args) and (n == 0 or args[n] in C):
+                n += 1
+            if n < 3:
+                raise SystemExit("usage: ./bench.py [prop ...] gradfill "
+                                 "up|down|ltr|rtl color color [color ...]")
+            try:
+                mode = effects.gradfill(args[0], args[1:n])
+            except ValueError as e:
+                raise SystemExit(str(e))
+            del args[:n]
+        elif a in modes:
+            mode = a
+        else:
+            pats.append(a)
+            continue
+        runs.append((pats or [DEFAULT_PROP], mode))
+        pats = []
+    if pats or not runs:
+        runs.append((pats or [DEFAULT_PROP], "cycle"))
+    return runs
+
+
 def main():
     modes = (*C, "cycle", "chase", "wheel", *EFFECTS)
-    args = sys.argv[1:]
-    if "gradfill" in args:          # [prop ...] gradfill direction color color ...
-        i = args.index("gradfill")
-        if len(args) < i + 4:
-            raise SystemExit("usage: ./bench.py [prop ...] gradfill "
-                             "up|down|ltr|rtl color color [color ...]")
-        try:
-            EFFECTS["gradfill"] = effects.gradfill(args[i + 1], args[i + 2:])
-        except ValueError as e:
-            raise SystemExit(str(e))
-        mode, args = "gradfill", args[:i]
-    else:
-        mode = args.pop() if args and args[-1] in modes else "cycle"
+    runs = parse(sys.argv[1:], modes)
     ip, props, virtual = rig.load()
-    targets, unknown = rig.select(props + virtual, args or [DEFAULT_PROP])
+    targets, mode_of, unknown = [], {}, []
+    for pats, mode in runs:
+        hits, missed = rig.select(props + virtual, pats)
+        unknown += missed
+        for p in hits:
+            if p.name not in mode_of:
+                targets.append(p)
+            mode_of[p.name] = mode
     if unknown:
         raise SystemExit(f"No prop or mode {unknown}.\nProps: "
                          + ", ".join(p.name for p in props + virtual)
                          + "\nModes: " + ", ".join(modes))
-    rig.play(ip, props, targets, lambda t, p: pixels(mode, t, p.points))
-
+    rig.play(ip, props, targets,
+             lambda t, p: pixels(mode_of[p.name], t, p.points))
 
 if __name__ == "__main__":
     main()

@@ -10,6 +10,7 @@ python3 push_f48.py         # dry run, changes nothing
 python3 push_f48.py --push  # back up to backups/, configure F48, verify
 python3 show.py             # run the show; Ctrl-C blacks out
 python3 bench.py [red|green|blue|white|chase]   # test the "bench" prop only
+python3 bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip   # a mode per prop/sub
 python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
 ```
 
