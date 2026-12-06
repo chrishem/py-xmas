@@ -6,24 +6,27 @@ f48_ip="10.35.9.10"
 name="S_Eaves"
 port=4
 pixels=100
+maxbrite=0.5
 #maxbrite=0.5
 
 [[prop]]
 name="N_Eaves"
 port=3
-pixels=100
+pixels=70
+maxbrite=0.5
 
 [[prop]]
 name="N_Cane"
 port=2
 model="models/coro_cane.xml"
+subs={Outside="1-34,66-67,99-132", Inside="35-65,68-98"}
 mirror=true
 
 [[prop]]
 name="S_Cane"
 port=1
 model="models/coro_cane.xml"
-
+subs={Outside="1-34,66-67,99-132", Inside="35-65,68-98"}
 
 [[prop]]
 name="S_FHB"
