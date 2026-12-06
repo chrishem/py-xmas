@@ -34,11 +34,15 @@ class Prop:
                 i += count
         return i
 
+    def scale(self, colors):
+        """Effect colors (0..1) -> bytes, never above maxbrite, balanced."""
+        return bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
+                     for rgb in colors for c, k in zip(rgb, self.balance))
+
     def encode(self, colors):
         """Effect colors (0..1), one per point -> bytes for the whole prop,
-        nulls dark, never above maxbrite."""
-        data = bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
-                     for rgb in colors for c, k in zip(rgb, self.balance))
+        nulls dark."""
+        data = self.scale(colors)
         for start, count in self.nulls:      # ascending, so starts line up
             data = data[:start * 3] + bytes(count * 3) + data[start * 3:]
         return data
@@ -74,6 +78,67 @@ def normalize(raw, count):
             if i in raw else None for i in range(count)]
 
 
+@dataclass
+class Sub:
+    """Part of a prop (xLights-style submodel), targeted as "prop/sub".
+    Effects see only its pixels, rescaled to fill 0..1; the rest of the
+    prop is left as it is. Uses the prop's maxbrite and balance."""
+    name: str
+    prop: Prop
+    indices: list     # 0-based points of the prop, in sub order
+    points: list
+
+    def write(self, buf, colors):
+        p = self.prop
+        for i, data in zip(self.indices, (p.scale([c]) for c in colors)):
+            at = (p.start + p.slot(i)) * 3
+            buf[at:at + 3] = data
+
+
+def parse_ranges(text):
+    """xLights ranges "1-3,7,10-8" (1-based nodes) -> 0-based indices."""
+    out = []
+    for part in filter(None, (x.strip() for x in text.split(","))):
+        a, _, b = part.partition("-")
+        a, b = int(a), int(b or a)
+        out += range(a - 1, b - 2 if b < a else b, -1 if b < a else 1)
+    return out
+
+
+def model_subs(spec):
+    """{sub name: ranges} from the model's <subModel type="ranges"> entries."""
+    path = HERE / spec.get("model", "")
+    if path.suffix != ".xml":
+        return {}
+    subs = {}
+    for el in ET.parse(path).getroot().iter():
+        if el.tag.lower() == "submodel" and el.get("type", "ranges") == "ranges":
+            lines = sorted((k for k in el.attrib if k.startswith("line")),
+                           key=lambda k: int(k[4:] or 0))
+            subs[el.get("name")] = ",".join(el.get(k) for k in lines)
+    return subs
+
+
+def load_subs(prop, spec):
+    """Model subModels, then props.toml subs={name="ranges"} (which win)."""
+    subs = model_subs(spec) | spec.get("subs", {})
+    out = []
+    for sub, text in subs.items():
+        try:
+            idx = list(dict.fromkeys(parse_ranges(text)))
+        except ValueError:
+            raise SystemExit(f"{prop.name}/{sub}: bad ranges {text!r}")
+        bad = [i + 1 for i in idx if not 0 <= i < len(prop.points)]
+        if bad or not idx:
+            raise SystemExit(f"{prop.name}/{sub}: pixels {bad or 'none'} not in "
+                             f"1-{len(prop.points)}")
+        pts = [prop.points[i] for i in idx]
+        out.append(Sub(f"{prop.name}/{sub}", prop, idx,
+                       normalize({j: p for j, p in enumerate(pts) if p}, len(pts))
+                       if any(pts) else pts))
+    return out
+
+
 def load_points(spec):
     if "model" not in spec:
         n = spec["pixels"]
@@ -92,7 +157,7 @@ def load_points(spec):
 def load(config=HERE / "props.toml"):
     with open(config, "rb") as f:
         cfg = tomllib.load(f)
-    props, names = [], set()
+    props, names, subs = [], set(), []
     for spec in cfg["prop"]:
         name, port = spec["name"], spec["port"]
         if name in names:
@@ -115,11 +180,13 @@ def load(config=HERE / "props.toml"):
         props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance,
                           nulls=nulls,
                           modeled="model" in spec))
+        subs += load_subs(props[-1], spec)
     props.sort(key=lambda p: p.port)     # stable: keeps chain order
     offset = 0
     for p in props:
         p.start, offset = offset, offset + p.size
-    return cfg["f48_ip"], props, load_groups(cfg, props)
+    # virtual targets: groups, then subs ("prop/sub")
+    return cfg["f48_ip"], props, load_groups(cfg, props) + subs
 
 
 def load_nulls(name, spec, after, lit):

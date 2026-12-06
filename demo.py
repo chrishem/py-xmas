@@ -86,11 +86,11 @@ def main():
     args = ap.parse_args()
     if args.seconds <= 0:
         ap.error("-t must be more than 0")
-    ip, props, groups = rig.load()
-    targets, unknown = rig.select(props + groups, args.props)
+    ip, props, virtual = rig.load()
+    targets, unknown = rig.select(props + virtual, args.props)
     if unknown:
         ap.error(f"no prop matches {unknown}. Props: "
-                 + ", ".join(p.name for p in props + groups))
+                 + ", ".join(p.name for p in props + virtual))
     playlist = demo_effects()
     print(f"{len(playlist)} effects, {args.seconds:g} s each, on "
           + ", ".join(p.name for p in targets)

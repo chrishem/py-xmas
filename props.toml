@@ -78,6 +78,16 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 #name="Floods"
 #members=["N_FHB", "S_FHB"]
 
+# --- Sub examples (add to a [[prop]]) ---
+# A sub is part of a prop, targeted as "prop/sub" (e.g. "S_Cane/Outside").
+# Effects see only its pixels, rescaled to fill 0..1. Ranges use xLights
+# syntax: 1-based pixels, "1-10,15,30-20" (a backwards range runs backwards).
+# Models with <subModel> entries (cane50.xml, chromastocking.xml) get theirs
+# automatically, e.g. "Stocking/Red Sock"; subs here add to or replace them.
+# coro_cane.xml is two loops, each up the shaft, round the hook and back down;
+# the second loop is the outer one (check by eye):
+# subs={Inside="1-66", Outside="67-132"}
+
 # --- Null pixel examples ---
 # [[prop.null]] right after a [[prop]] puts count dark pixels after that
 # prop's lit pixels, e.g. an f-amp or a run of pixels spanning the distance
