@@ -34,13 +34,35 @@ pixels = 100               # no model: straight string
 
 Props sharing a port are daisy-chained in file order, nearest the controller first.
 
+Null pixels take up a slot in the string but stay dark, and effects never see them: an f-amp, pixels you skip, or a gap between chained props. `nulls` is a list of `[start, count]` runs, any number, anywhere; `start` is the 0-based pixel in the prop's own string, counting the nulls themselves. The string is the lit pixels (`pixels` or the model) plus all the nulls. A `[[prop.null]]` table under a prop adds `count` dark pixels after its last lit one, the usual way to span the distance to the next prop on the port.
+
+```toml
+[[prop]]
+name = "joy"
+port = 7
+model = "models/joy.xml"
+nulls = [[0, 1], [40, 2]]  # optional: f-amp first; pixels 40-41 dark
+
+[[prop.null]]              # 2 dark pixels after joy's last lit one
+count = 2
+```
+
+A group plays several props as one, so an effect runs across all of them. Members sit side by side, left to right in `members` order, bottoms lined up, one pixel spacing apart, and are scaled together like one model. A modeled member keeps its shape (with its own `mirror`); a straight string is a horizontal line. Each model is scaled to its own size first, so members come out about the same size whatever their real size. Index-based effects run in `members` order. `reverse` flips a member's pixel order; a straight string's line follows that order, and a model keeps its shape (use `mirror` to flip it). Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.
+
+```toml
+[[group]]
+name = "Eaves"
+members = ["N_Eaves", "S_Eaves"]   # in order along the line
+reverse = ["N_Eaves"]                  # members wired the other way
+```
+
 ## Models
 
 xLights `.xmodel` files, saved in `models/` as `.xml`. A `.csv` of `index,u,v` also works.
 
 ## Effects and scenes
 
-An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop, with `v` pointing down; an entry can be `None`.
+An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop or group, lit pixels only, with `v` pointing down; an entry can be `None`.
 
 Add effects to `effects.py`, then list scenes in `show.py`:
 

@@ -3,7 +3,7 @@
 import time
 import effects, lights, rig, classic
 
-# (seconds, {prop name or "*" for everything else: effect})
+# (seconds, {prop or group name, or "*" for everything else: effect})
 SHOW = [
     (60, {"bench": effects.rainbow}),   # rainbow
     (60, {"bench": classic.wipe_inward}),   # wipe_inward
@@ -16,19 +16,20 @@ SHOW = [
 ]
 
 
-def render(props, scene, t):
-    buf = bytearray(sum(len(p.points) for p in props) * 3)
-    for p in props:
-        effect = scene.get(p.name, scene.get("*"))
+def render(props, groups, scene, t):
+    buf = bytearray(sum(p.size for p in props) * 3)
+    named = [g for g in groups if g.name in scene]
+    covered = {m.name for g in named for m, _ in g.members}
+    for target in named + [p for p in props if p.name not in covered]:
+        effect = scene.get(target.name, scene.get("*"))
         if effect:
-            data = p.encode(effect(t, p.points))   # maxbrite + balance
-            buf[p.start * 3:p.start * 3 + len(data)] = data
+            target.write(buf, effect(t, target.points))   # maxbrite + balance
     return bytes(buf)
 
 
 def main():
-    ip, props = rig.load()
-    names = {p.name for p in props} | {"*"}
+    ip, props, groups = rig.load()
+    names = {p.name for p in props + groups} | {"*"}
     for _, scene in SHOW:
         if set(scene) - names:
             raise SystemExit(f"SHOW names unknown props: {set(scene) - names}")
@@ -40,13 +41,13 @@ def main():
                 start = time.monotonic()
                 end = start + seconds
                 while time.monotonic() < end:
-                    out.send(render(props, scene, time.monotonic() - start))
+                    out.send(render(props, groups, scene, time.monotonic() - start))
                     next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
                     time.sleep(max(0, next_frame - time.monotonic()))
     except KeyboardInterrupt:
         pass
     finally:
-        out.send(render(props, {}, 0))   # blackout
+        out.send(render(props, groups, {}, 0))   # blackout
 
 
 if __name__ == "__main__":

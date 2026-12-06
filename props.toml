@@ -43,3 +43,55 @@ balance=[1.0,0.88,0.55]	# RGB
 name="Inside Tree"
 port=13
 pixels=100
+
+# Groups play several props as one straight line, in members order.
+# reverse: members wired the other way along the line.
+[[group]]
+name="Eaves"
+members=["N_Eaves", "S_Eaves"]	# north end -> south end
+reverse=["N_Eaves"]			# both eaves run middle-out
+
+# --- More group examples (uncomment to use) ---
+# Both canes as one prop, side by side. Each keeps its model shape;
+# N_Cane's own mirror=true above still applies inside the group.
+#[[group]]
+#name="Canes"
+#members=["S_Cane", "N_Cane"]	# left to right
+#
+# The whole roofline plus the canes: index-based effects (chases, wipes)
+# run north end -> south end -> south cane -> north cane.
+#[[group]]
+#name="Front"
+#members=["N_Eaves", "S_Eaves", "S_Cane", "N_Cane"]
+#reverse=["N_Eaves"]
+#
+# reverse on a model flips only the pixel order (a chase runs the other way
+# round the cane); the shape stays put. Use mirror on the prop to flip it.
+#[[group]]
+#name="Canes_Rev"
+#members=["S_Cane", "N_Cane"]
+#reverse=["S_Cane", "N_Cane"]
+#
+# A prop may be in several groups and still be used on its own by name.
+# Both floods as one 2-pixel line:
+#[[group]]
+#name="Floods"
+#members=["N_FHB", "S_FHB"]
+
+# --- Null pixel examples ---
+# [[prop.null]] right after a [[prop]] puts count dark pixels after that
+# prop's lit pixels, e.g. an f-amp or a run of pixels spanning the distance
+# to the next prop on the same port. Several add up. For one after N_Eaves,
+# put this right below N_Eaves's entry:
+#[[prop.null]]
+#count=1
+#
+# Or inside a prop (add to a [[prop]]):
+# nulls=[[start, count], ...]: start is the 0-based pixel in the prop's own
+# string, counting the nulls. Any number of runs; the string is the lit
+# pixels plus every null.
+# nulls=[[0, 1]]		# an f-amp before the first lit pixel
+# nulls=[[0, 1], [51, 1]]	# f-amp, 50 lit, a second f-amp, then the rest
+# pixels=100
+# nulls=[[100, 3]]		# 100 lit, then 3 dark: a gap before the next
+# 				# prop chained on the same port

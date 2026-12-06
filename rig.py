@@ -18,11 +18,51 @@ class Prop:
     start: int = 0    # first pixel in the DDP buffer
     maxbrite: float = lights.BRIGHTNESS   # ceiling, 0..1 of full output
     balance: tuple = (1, 1, 1)   # per-channel R, G, B scale, for white balance
+    nulls: tuple = ()     # ((start, count), ...) dark pixels; start is the
+                          # 0-based pixel in the prop's string, nulls counted
+    modeled: bool = False # points come from a model, not a straight string
+
+    @property
+    def size(self):
+        """Pixels this prop takes in the string, nulls included."""
+        return len(self.points) + sum(n for _, n in self.nulls)
+
+    def slot(self, i):
+        """Pixel in the prop's string of lit pixel (point) i."""
+        for start, count in self.nulls:
+            if start <= i:
+                i += count
+        return i
 
     def encode(self, colors):
-        """Effect colors (0..1) -> bytes, never above maxbrite."""
-        return bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
+        """Effect colors (0..1), one per point -> bytes for the whole prop,
+        nulls dark, never above maxbrite."""
+        data = bytes(int(min(max(c, 0), 1) * k * self.maxbrite * 255)
                      for rgb in colors for c, k in zip(rgb, self.balance))
+        for start, count in self.nulls:      # ascending, so starts line up
+            data = data[:start * 3] + bytes(count * 3) + data[start * 3:]
+        return data
+
+    def write(self, buf, colors):
+        data = self.encode(colors)
+        buf[self.start * 3:self.start * 3 + len(data)] = data
+
+
+@dataclass
+class Group:
+    """Several props played as one prop, side by side in a row (see row()).
+    Effects see one point per lit pixel, in members order; each member keeps
+    its own maxbrite and balance."""
+    name: str
+    members: list     # [(Prop, reversed)] in line order
+    points: list
+
+    def write(self, buf, colors):
+        i = 0
+        for prop, backwards in self.members:
+            part = list(colors[i:i + len(prop.points)])
+            i += len(prop.points)
+            prop.write(buf, part[::-1] if backwards else part)
 
 
 def normalize(raw, count):
@@ -70,12 +110,94 @@ def load(config=HERE / "props.toml"):
         balance = tuple(spec.get("balance", (1, 1, 1)))
         if len(balance) != 3 or not all(0 <= k <= 1 for k in balance):
             raise SystemExit(f"{name}: balance must be three values from 0 to 1")
-        props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance))
+        nulls = load_nulls(name, spec.get("nulls", []), spec.get("null", []),
+                           len(points))
+        props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance,
+                          nulls=nulls,
+                          modeled="model" in spec))
     props.sort(key=lambda p: p.port)     # stable: keeps chain order
     offset = 0
     for p in props:
-        p.start, offset = offset, offset + len(p.points)
-    return cfg["f48_ip"], props
+        p.start, offset = offset, offset + p.size
+    return cfg["f48_ip"], props, load_groups(cfg, props)
+
+
+def load_nulls(name, spec, after, lit):
+    """nulls=[[start, count], ...] plus [[prop.null]] count=N entries (dark
+    pixels after the prop) -> sorted tuple, checked to fit the string."""
+    try:
+        nulls = sorted((int(s), int(n)) for s, n in spec)
+        tail = sum(int(n["count"]) for n in after)
+    except (TypeError, ValueError, KeyError):
+        raise SystemExit(f"{name}: nulls must be [[start, count], ...] and "
+                         "each [[prop.null]] needs count")
+    if after:
+        if tail < 1:
+            raise SystemExit(f"{name}: [[prop.null]] count must be 1 or more")
+        nulls.append((lit + sum(n for _, n in nulls), tail))
+    end = 0                      # first pixel after the previous run
+    for start, count in nulls:
+        if count < 1 or start < end:
+            raise SystemExit(f"{name}: nulls {[start, count]} overlaps another"
+                             " run or has a count under 1")
+        end = start + count
+    size = lit + sum(n for _, n in nulls)
+    if nulls and nulls[-1][0] + nulls[-1][1] > size:
+        raise SystemExit(f"{name}: nulls run past the end of its "
+                         f"{size}-pixel string")
+    return tuple(nulls)
+
+
+def load_groups(cfg, props):
+    known = {p.name: p for p in props}
+    groups = []
+    for spec in cfg.get("group", []):
+        name, members = spec["name"], spec["members"]
+        reverse = set(spec.get("reverse", []))
+        if name in known or name in (g.name for g in groups):
+            raise SystemExit(f"group {name}: name already used")
+        missing = [m for m in members + list(reverse) if m not in known]
+        if missing:
+            raise SystemExit(f"group {name}: no prop named {missing}")
+        if extra := reverse - set(members):
+            raise SystemExit(f"group {name}: reverse names non-members {sorted(extra)}")
+        parts = [(known[m], m in reverse) for m in members]
+        groups.append(Group(name, parts, row(parts)))
+    return groups
+
+
+def _pitch(points):
+    """Typical spacing between wired neighbours (median), 0 if unknown."""
+    steps = sorted(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+                   for a, b in zip(points, points[1:]) if a and b)
+    return steps[len(steps) // 2] if steps else 0
+
+
+def row(parts):
+    """Members left to right, bottoms lined up, one pixel spacing apart, each
+    in its own shape (a model as loaded, mirror included; a straight string
+    as a horizontal line). Then scaled as one, like a model.
+    reverse flips a member's pixel order; a straight string's line follows
+    that order, a model keeps its shape (use mirror to flip one)."""
+    placed, x, last_pitch = [], 0.0, None
+    for prop, backwards in parts:
+        pts = prop.points[::-1] if backwards else list(prop.points)
+        if backwards and not prop.modeled:
+            n = len(pts)
+            pts = [(i / max(n - 1, 1), 0.0) for i in range(n)]
+        lit = [p for p in pts if p]
+        if not lit:
+            placed += pts
+            continue
+        pitch = _pitch(pts)
+        if last_pitch is not None:
+            x += (last_pitch + pitch) / 2
+        left = min(u for u, v in lit)
+        bottom = max(v for u, v in lit)        # v points down
+        placed += [p and (p[0] - left + x, p[1] - bottom) for p in pts]
+        x += max(u for u, v in lit) - left
+        last_pitch = pitch
+    return normalize({i: p for i, p in enumerate(placed) if p}, len(placed))
 
 
 def select(props, patterns):
@@ -96,10 +218,10 @@ def _stop(signum, frame):
 def play(ip, props, targets, frame, duration=None):
     """Send frames for `duration` seconds (None: forever), until Ctrl-C, kill
     or hangup, or until frame raises StopIteration; then black out everything.
-    frame(t, prop) -> colors for one target prop; t is seconds since start.
-    Props not in targets stay dark."""
+    frame(t, target) -> colors for one target (prop or group); t is seconds
+    since start. Props not in targets stay dark."""
     out = lights.DDP(ip)
-    buf = bytearray(sum(len(p.points) for p in props) * 3)
+    buf = bytearray(sum(p.size for p in props) * 3)
     # kill and a closed terminal / dropped SSH session must black out too
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGHUP, _stop)
@@ -110,8 +232,7 @@ def play(ip, props, targets, frame, duration=None):
             if duration is not None and t >= duration:
                 break
             for p in targets:
-                data = p.encode(frame(t, p))
-                buf[p.start * 3:p.start * 3 + len(data)] = data
+                p.write(buf, frame(t, p))
             out.send(bytes(buf))
             next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
             time.sleep(max(0, next_frame - time.monotonic()))
@@ -128,7 +249,7 @@ def port_table(props):
     table = {}
     for p in props:
         ch, n, names = table.get(p.port, (p.start * 3 + 1, 0, []))
-        table[p.port] = (ch, n + len(p.points), names + [p.name])
+        table[p.port] = (ch, n + p.size, names + [p.name])
     return table
 
 
