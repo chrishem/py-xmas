@@ -43,9 +43,9 @@ port = 7
 model = "models/joy.xml"
 nulls = [[0, 1], [40, 2]]  # optional: f-amp first; pixels 40-41 dark
 
-[[prop]]                   # a null entry: 2 dark pixels chained after joy
+[[null]]                   # 2 dark pixels chained after joy, in file order
 port = 7
-null = 2
+count = 2
 ```
 
 A group plays several props as one, so an effect runs across all of them. Members sit side by side, left to right in `members` order, bottoms lined up, one pixel spacing apart, and are scaled together like one model. A modeled member keeps its shape (with its own `mirror`); a straight string is a horizontal line. Each model is scaled to its own size first, so members come out about the same size whatever their real size. Index-based effects run in `members` order. `reverse` flips a member's pixel order; a straight string's line follows that order, and a model keeps its shape (use `mirror` to flip it). Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.

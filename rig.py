@@ -95,10 +95,13 @@ def load(config=HERE / "props.toml"):
     with open(config, "rb") as f:
         cfg = tomllib.load(f)
     props, names = [], set()
-    for spec in cfg["prop"]:
-        if "null" in spec:           # a run of dark pixels in a port's chain
-            spec = {"pixels": 0, "nulls": [[0, spec["null"]]],
-                    "name": spec.get("name", f"null {len(props) + 1}"), **spec}
+    for spec in chain_order(config, cfg):
+        if spec.get("null"):         # [[null]]: dark pixels in a port's chain
+            if not isinstance(spec.get("count"), int) or spec["count"] < 1:
+                raise SystemExit(f"[[null]] on port {spec.get('port')}: "
+                                 "count must be a whole number, 1 or more")
+            spec = {"name": f"null {len(props) + 1}", "port": spec["port"],
+                    "pixels": 0, "nulls": [[0, spec["count"]]]}
         name, port = spec["name"], spec["port"]
         if name in names:
             raise ValueError(f"duplicate prop name: {name}")
@@ -124,6 +127,21 @@ def load(config=HERE / "props.toml"):
     for p in props:
         p.start, offset = offset, offset + p.size
     return cfg["f48_ip"], props, load_groups(cfg, props)
+
+
+def chain_order(config, cfg):
+    """[[prop]] and [[null]] entries in file order. tomllib keeps each kind
+    in its own list, so the headers' order is read from the file itself."""
+    with open(config) as f:
+        heads = (line.split("#")[0].replace(" ", "").strip() for line in f)
+        kinds = [h[2:-2] for h in heads if h in ("[[prop]]", "[[null]]")]
+    if (kinds.count("prop"), kinds.count("null")) != (
+            len(cfg.get("prop", [])), len(cfg.get("null", []))):
+        raise SystemExit(f"{config}: write [[prop]] and [[null]] headers "
+                         "on lines of their own")
+    lists = {"prop": iter(cfg.get("prop", [])),
+             "null": iter({**n, "null": True} for n in cfg.get("null", []))}
+    return [next(lists[k]) for k in kinds]
 
 
 def load_nulls(name, spec, lit):

@@ -79,11 +79,12 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 #members=["N_FHB", "S_FHB"]
 
 # --- Null pixel examples ---
-# A [[prop]] with null=N is N dark pixels in the port's chain, in file order
-# (an f-amp, or a gap between props). It needs no name and can't be targeted.
-#[[prop]]
+# [[null]] is count dark pixels in a port's chain, at its place in the file
+# among that port's [[prop]] entries (an f-amp, or a gap between props).
+# It can't be targeted. Here, one f-amp after N_Eaves on port 3:
+#[[null]]
 #port=3
-#null=1
+#count=1
 #
 # Or inside a prop (add to a [[prop]]):
 # nulls=[[start, count], ...]: start is the 0-based pixel in the prop's own
