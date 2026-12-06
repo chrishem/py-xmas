@@ -19,7 +19,7 @@ CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)
            for name, f in inspect.getmembers(module, inspect.isfunction)
            if not name.startswith("_") and f.__module__ == module.__name__
-           and name not in ("gradfill", "delay", "freeze")}   # these build effects
+           and name not in ("gradfill", "delay", "freeze", "solid")}   # these build effects
 
 
 def pixels(mode, t, points):

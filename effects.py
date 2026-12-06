@@ -47,6 +47,18 @@ def fill_rtl(t, points):
 fill = fill_up      # old name, still works
 
 
+def solid(color):
+    """Build a steady single-color effect. color: a name from colors.py
+    ("white") or an (r, g, b) tuple, e.g. solid(C.WHITE)."""
+    rgb = C[color] if isinstance(color, str) else tuple(color)
+    if len(rgb) != 3:
+        raise ValueError(f"solid needs a color name or (r, g, b), not {color!r}")
+
+    def effect(t, points):
+        return [C.OFF if p is None else rgb for p in points]
+    return effect
+
+
 DIRECTIONS = {"up": (1, True), "down": (1, False),
               "ltr": (0, False), "rtl": (0, True)}
 

@@ -2,8 +2,12 @@
 """Play scenes on the props defined in props.toml."""
 import time
 import effects, lights, rig, classic
+from colors import COLORS as C
 
 # (seconds, {prop, group or "prop/sub" name, or "*" for everything else: effect})
+# An effect can also be a plain color, which holds steady: "white", C.WHITE or
+# (1, 0.5, 0). Example, rainbow outside and white inside one cane:
+#   (60, {"N_Cane/Outside": effects.rainbow, "N_Cane/Inside": C.WHITE}),
 SHOW = [
     (60, {"bench": effects.rainbow}),   # rainbow
     (60, {"bench": classic.wipe_inward}),   # wipe_inward
@@ -37,6 +41,9 @@ def main():
     for _, scene in SHOW:
         if set(scene) - names:
             raise SystemExit(f"SHOW names unknown props: {set(scene) - names}")
+        for name, effect in scene.items():      # a bare color: hold it steady
+            if not callable(effect):
+                scene[name] = effects.solid(effect)
     out, t0 = lights.DDP(ip), time.monotonic()
     next_frame = t0
     try:
