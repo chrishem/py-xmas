@@ -20,6 +20,7 @@ class Prop:
     balance: tuple = (1, 1, 1)   # per-channel R, G, B scale, for white balance
     null_start: int = 0   # dark pixels (f-amp, unused) before the first lit one
     null_end: int = 0     # dark pixels after the last lit one
+    modeled: bool = False # points come from a model, not a straight string
 
     @property
     def size(self):
@@ -41,8 +42,9 @@ class Prop:
 
 @dataclass
 class Group:
-    """Several props played as one straight line. Effects see one point per
-    lit pixel, in line order; each member keeps its own maxbrite and balance."""
+    """Several props played as one prop, side by side in a row (see row()).
+    Effects see one point per lit pixel, in members order; each member keeps
+    its own maxbrite and balance."""
     name: str
     members: list     # [(Prop, reversed)] in line order
     points: list
@@ -104,7 +106,8 @@ def load(config=HERE / "props.toml"):
         if not all(isinstance(n, int) and n >= 0 for n in nulls):
             raise SystemExit(f"{name}: null_start and null_end must be whole numbers, 0 or more")
         props.append(Prop(name, port, points, maxbrite=maxbrite, balance=balance,
-                          null_start=nulls[0], null_end=nulls[1]))
+                          null_start=nulls[0], null_end=nulls[1],
+                          modeled="model" in spec))
     props.sort(key=lambda p: p.port)     # stable: keeps chain order
     offset = 0
     for p in props:
@@ -125,10 +128,43 @@ def load_groups(cfg, props):
             raise SystemExit(f"group {name}: no prop named {missing}")
         if extra := reverse - set(members):
             raise SystemExit(f"group {name}: reverse names non-members {sorted(extra)}")
-        n = sum(len(known[m].points) for m in members)
-        groups.append(Group(name, [(known[m], m in reverse) for m in members],
-                            [(i / max(n - 1, 1), 0.0) for i in range(n)]))
+        parts = [(known[m], m in reverse) for m in members]
+        groups.append(Group(name, parts, row(parts)))
     return groups
+
+
+def _pitch(points):
+    """Typical spacing between wired neighbours (median), 0 if unknown."""
+    steps = sorted(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+                   for a, b in zip(points, points[1:]) if a and b)
+    return steps[len(steps) // 2] if steps else 0
+
+
+def row(parts):
+    """Members left to right, bottoms lined up, one pixel spacing apart, each
+    in its own shape (a model as loaded, mirror included; a straight string
+    as a horizontal line). Then scaled as one, like a model.
+    reverse flips a member's pixel order; a straight string's line follows
+    that order, a model keeps its shape (use mirror to flip one)."""
+    placed, x, last_pitch = [], 0.0, None
+    for prop, backwards in parts:
+        pts = prop.points[::-1] if backwards else list(prop.points)
+        if backwards and not prop.modeled:
+            n = len(pts)
+            pts = [(i / max(n - 1, 1), 0.0) for i in range(n)]
+        lit = [p for p in pts if p]
+        if not lit:
+            placed += pts
+            continue
+        pitch = _pitch(pts)
+        if last_pitch is not None:
+            x += (last_pitch + pitch) / 2
+        left = min(u for u, v in lit)
+        bottom = max(v for u, v in lit)        # v points down
+        placed += [p and (p[0] - left + x, p[1] - bottom) for p in pts]
+        x += max(u for u, v in lit) - left
+        last_pitch = pitch
+    return normalize({i: p for i, p in enumerate(placed) if p}, len(placed))
 
 
 def select(props, patterns):

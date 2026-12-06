@@ -45,7 +45,7 @@ null_start = 1             # optional: f-amp before the first pixel
 null_end = 0               # optional: dark pixels after the last one
 ```
 
-A group plays several props as one straight line, so an effect runs across all of them. Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.
+A group plays several props as one, so an effect runs across all of them. Members sit side by side, left to right in `members` order, bottoms lined up, one pixel spacing apart, and are scaled together like one model. A modeled member keeps its shape (with its own `mirror`); a straight string is a horizontal line. Each model is scaled to its own size first, so members come out about the same size whatever their real size. Index-based effects run in `members` order. `reverse` flips a member's pixel order; a straight string's line follows that order, and a model keeps its shape (use `mirror` to flip it). Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.
 
 ```toml
 [[group]]
