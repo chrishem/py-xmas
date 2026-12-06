@@ -9,7 +9,7 @@
 
 Numbers are wiring order, 1 = first pixel after the controller. Colors run from
 blue (first) to red (last); the gray line joins consecutive pixels."""
-import argparse, colorsys, os, shutil, subprocess, sys
+import argparse, os, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from xmodel2csv import convert, nodes
@@ -46,7 +46,6 @@ def grid_rows(grid):
 
 
 def svg(found, rows, cols, cell, path_line, font=1.0):
-    n = len(found)
     margin = 40
     w, h = cols * cell + 2 * margin, rows * cell + 2 * margin
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
@@ -71,9 +70,7 @@ def svg(found, rows, cols, cell, path_line, font=1.0):
     for i in sorted(found):
         r, c = found[i]
         x, y = centre(r, c)
-        hue = 0.66 * (1 - (i - 1) / max(n - 1, 1))       # blue -> red
-        fill = "#%02x%02x%02x" % tuple(int(255 * v) for v in colorsys.hsv_to_rgb(hue, .75, .95))
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{cell * .46:.1f}" fill="{fill}" stroke="#333" stroke-width=".6"/>')
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{cell * .46:.1f}" fill="#fff" stroke="#333" stroke-width=".6"/>')
         # largest size whose digits still fit inside the circle (monospace ~.6em wide), times --font
         size = font * cell * min(.62, .88 / (.6 * len(str(i))))
         out.append(f'<text x="{x:.1f}" y="{y + size * .35:.1f}" font-size="{size:.1f}" font-weight="bold" '
