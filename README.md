@@ -34,7 +34,7 @@ pixels = 100               # no model: straight string
 
 Props sharing a port are daisy-chained in file order, nearest the controller first.
 
-Null pixels take up a slot in the string but stay dark, and effects never see them: an f-amp, pixels you skip, or a gap between chained props. `nulls` is a list of `[start, count]` runs, any number, anywhere; `start` is the 0-based pixel in the prop's own string, counting the nulls themselves. The string is the lit pixels (`pixels` or the model) plus all the nulls.
+Null pixels take up a slot in the string but stay dark, and effects never see them: an f-amp, pixels you skip, or a gap between chained props. `nulls` is a list of `[start, count]` runs, any number, anywhere; `start` is the 0-based pixel in the prop's own string, counting the nulls themselves. The string is the lit pixels (`pixels` or the model) plus all the nulls. A `[[prop.null]]` table under a prop adds `count` dark pixels after its last lit one, the usual way to span the distance to the next prop on the port.
 
 ```toml
 [[prop]]
@@ -43,8 +43,7 @@ port = 7
 model = "models/joy.xml"
 nulls = [[0, 1], [40, 2]]  # optional: f-amp first; pixels 40-41 dark
 
-[[null]]                   # 2 dark pixels chained after joy, in file order
-port = 7
+[[prop.null]]              # 2 dark pixels after joy's last lit one
 count = 2
 ```
 
