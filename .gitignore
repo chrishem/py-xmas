@@ -5,3 +5,5 @@ __pycache__/
 backups/
 .env
 *.secret
+*.svg
+*.swp
