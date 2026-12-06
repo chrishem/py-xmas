@@ -44,6 +44,16 @@ model = "models/joy.xml"
 nulls = [[0, 1], [40, 2]]  # optional: f-amp first; pixels 40-41 dark
 ```
 
+A sub is part of a prop, targeted as `"prop/sub"` in show, demo and bench. Effects see only its pixels, rescaled to fill 0..1, and the rest of the prop is left alone, so two subs of one prop can run different effects. It uses the prop's `maxbrite` and `balance`. Ranges use xLights syntax (1-based, `"1-10,15,30-20"`; a backwards range runs backwards). A model's own `<subModel type="ranges">` entries are read automatically; `subs` adds to or replaces them. In show.py a named sub is drawn after its prop, so the prop (or `"*"`) covers the rest.
+
+```toml
+[[prop]]
+name = "S_Cane"
+port = 1
+model = "models/coro_cane.xml"
+subs = {Inside = "1-66", Outside = "67-132"}
+```
+
 A group plays several props as one, so an effect runs across all of them. Members sit side by side, left to right in `members` order, bottoms lined up, one pixel spacing apart, and are scaled together like one model. A modeled member keeps its shape (with its own `mirror`); a straight string is a horizontal line. Each model is scaled to its own size first, so members come out about the same size whatever their real size. Index-based effects run in `members` order. `reverse` flips a member's pixel order; a straight string's line follows that order, and a model keeps its shape (use `mirror` to flip it). Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.
 
 ```toml
