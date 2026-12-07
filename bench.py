@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test one or more props (default "bench"); everything else stays dark.
+"""Test one or more props (default InsideTree, rig.DEFAULT_PROP); everything else stays dark.
 
 ./bench.py                       cycle red, green, blue, white
 ./bench.py flood2                same, on the prop named flood2
@@ -21,7 +21,6 @@ import inspect, sys
 import classic, effects, rig, tune
 from colors import COLORS as C
 
-DEFAULT_PROP = "bench"
 CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)
            for name, f in inspect.getmembers(module, inspect.isfunction)
@@ -91,10 +90,10 @@ def parse(args, modes):
         else:
             pats.append(a)
             continue
-        runs.append((pats or [DEFAULT_PROP], mode))
+        runs.append((pats or [rig.DEFAULT_PROP], mode))
         pats = []
     if pats or not runs:
-        runs.append((pats or [DEFAULT_PROP], "cycle"))
+        runs.append((pats or [rig.DEFAULT_PROP], "cycle"))
     return runs
 
 
@@ -102,6 +101,8 @@ def main():
     animated = ("cycle", "chase", "wheel", *EFFECTS)
     modes = (*C, *animated)
     runs = parse(sys.argv[1:], modes)
+    if any(pats == [rig.DEFAULT_PROP] for pats, _ in runs) and rig.DEFAULT_PROP not in sys.argv:
+        print(f"No prop named; using {rig.DEFAULT_PROP}.")
     ip, props, virtual = rig.load()
     targets, mode_of, unknown = [], {}, []
     for pats, mode in runs:

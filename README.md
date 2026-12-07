@@ -9,7 +9,7 @@ python3 rig.py              # show port / start channel / pixel table
 python3 push_f48.py         # dry run, changes nothing
 python3 push_f48.py --push  # back up to backups/, configure F48, verify
 python3 show.py             # run the show; Ctrl-C blacks out
-python3 bench.py [red|green|blue|white|chase]   # test the "bench" prop only
+python3 bench.py [red|green|blue|white|chase]   # test InsideTree only (the default prop; rig.DEFAULT_PROP)
 python3 bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip   # a mode per prop/sub
 python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
 ```
@@ -94,8 +94,8 @@ Available: `stripes`, `fill`, `solid(color)`, `gradfill(...)`, `color_wipe`, `th
 Most effects have settings you can override from `show.py`. Name the effect bare for its defaults, or call it with keywords to change some:
 
 ```python
-(60, {"bench": classic.sparkle_flip}),                          # defaults
-(60, {"bench": classic.sparkle_flip(count=6, max_wait=2)}),     # 6 sparkles, shorter waits
+(60, {"InsideTree": classic.sparkle_flip}),                          # defaults
+(60, {"InsideTree": classic.sparkle_flip(count=6, max_wait=2)}),     # 6 sparkles, shorter waits
 (60, {"joy": effects.fill_up(seconds=2, color="gold")}),
 (60, {"S_Eaves": effects.stripes(colors=["red", "white", "green"])}),
 ```

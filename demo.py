@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cycle through every effect in effects.py and classic.py on one or more props
-(default "bench"); everything else stays dark. Runs through them once.
+(default InsideTree, rig.DEFAULT_PROP); everything else stays dark. Runs through them once.
 
-./demo.py                        10 s per effect on the bench prop
+./demo.py                        10 s per effect on InsideTree
 ./demo.py -t 15 joy 'cane*'      15 s each; quote patterns so the shell leaves them alone
 
 Keys while it runs (no Enter needed):
@@ -15,7 +15,6 @@ At the end it lists the favorites as a SHOW list to paste into show.py.
 import argparse, json, select, sys, termios, tty
 import classic, effects, lights, rig
 
-DEFAULT_PROP = "bench"
 SKIP = {"blackout", "gradfill", "delay", "freeze", "solid", "larson"}   # dark, or need arguments
 
 # gradfill needs a direction and colors, so it runs with these presets
@@ -81,9 +80,12 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-t", "--seconds", type=float, default=10,
                     help="seconds per effect (default 10)")
-    ap.add_argument("props", nargs="*", default=[DEFAULT_PROP],
-                    help="prop names or shell-style patterns (default bench)")
+    ap.add_argument("props", nargs="*",
+                    help=f"prop names or shell-style patterns (default {rig.DEFAULT_PROP})")
     args = ap.parse_args()
+    if not args.props:
+        args.props = [rig.DEFAULT_PROP]
+        print(f"No prop named; using {rig.DEFAULT_PROP}.")
     if args.seconds <= 0:
         ap.error("-t must be more than 0")
     ip, props, virtual = rig.load()

@@ -8,6 +8,7 @@ import lights
 from xmodel2csv import convert
 
 HERE = Path(__file__).resolve().parent
+DEFAULT_PROP = "InsideTree"   # bench.py and demo.py, when no prop is named
 
 
 @dataclass
