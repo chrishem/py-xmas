@@ -147,3 +147,36 @@ def theater_chase_rainbow(t, points):
     step, n = int(t / STEP), len(points)
     return [_hue(step / 90 + i / n) if i % 3 == step % 3 else C.OFF
             for i in range(n)]
+
+
+def larson(centerpix=5, fadepix=3, seconds=2, color="red"):
+    """Build a Larson (Knight Rider) scanner: `centerpix` full-color pixels with
+    `fadepix` pixels fading to black on each side. color: a name from colors.py
+    or an (r, g, b) tuple. The center's midpoint runs from the first pixel to
+    the last and back, one pass per `seconds`, bouncing when it sits on the end
+    pixel (the rest is clipped off the end; the end pixel stays full). It moves
+    between pixels smoothly, so it suits any length. Follows wiring order (pixel index).
+    In show.py: {"S_Eaves": effects.larson(1, 4)}."""
+    rgb = C[color] if isinstance(color, str) else tuple(color)
+    half = (centerpix - 1) / 2       # center pixels each side of the midpoint
+    reach = fadepix + 1              # the first dark pixel, counted from the center's edge
+
+    def effect(t, points):
+        n = len(points)
+        phase = (t / seconds) % 2
+        mid = (n - 1) * (phase if phase <= 1 else 2 - phase)
+        out = []
+        for i, p in enumerate(points):
+            past = max(0.0, abs(i - mid) - half)
+            level = max(0.0, 1 - past / reach) ** 2
+            out.append(C.OFF if p is None or not level
+                       else tuple(c * level for c in rgb))
+        return out
+    return effect
+
+
+# Ready-made scanners (red), for bench.py and demo.py: larson_CENTER_FADE
+larson_5_3 = larson()            # the defaults
+larson_1_4 = larson(1, 4)
+larson_3_4 = larson(3, 4)
+larson_1_8 = larson(1, 8)

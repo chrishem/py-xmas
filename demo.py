@@ -16,7 +16,7 @@ import argparse, json, select, sys, termios, tty
 import classic, effects, rig
 
 DEFAULT_PROP = "bench"
-SKIP = {"blackout", "gradfill", "delay", "freeze", "solid"}   # dark, or need arguments
+SKIP = {"blackout", "gradfill", "delay", "freeze", "solid", "larson"}   # dark, or need arguments
 
 # gradfill needs a direction and colors, so it runs with these presets
 GRADFILLS = [("up", ["red", "white"]),
@@ -89,8 +89,7 @@ def main():
     ip, props, virtual = rig.load()
     targets, unknown = rig.select(props + virtual, args.props)
     if unknown:
-        ap.error(f"no prop matches {unknown}. Props: "
-                 + ", ".join(p.name for p in props + virtual))
+        ap.error(f"no prop matches {unknown}.\n" + rig.listing(props, virtual))
     playlist = demo_effects()
     print(f"{len(playlist)} effects, {args.seconds:g} s each, on "
           + ", ".join(p.name for p in targets)

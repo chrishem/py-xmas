@@ -9,6 +9,9 @@
 ./bench.py chase                 walk one white pixel down the string
 ./bench.py sparkle               run any effect from effects.py or classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
+./bench.py Eaves larson           Larson scanner: 5 full-color pixels, 3-pixel fades, red
+./bench.py Eaves larson_1_4      ready-made scanners are named larson_CENTER_FADE
+./bench.py Eaves larson 3 4 2 blue  center, fade, then optional seconds per pass (2) and color (red)
 ./bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip
                                  each mode applies to the props before it
 """
@@ -21,7 +24,7 @@ CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)
            for name, f in inspect.getmembers(module, inspect.isfunction)
            if not name.startswith("_") and f.__module__ == module.__name__
-           and name not in ("gradfill", "delay", "freeze", "solid")}   # these build effects
+           and name not in ("gradfill", "delay", "freeze", "solid", "larson")}   # these build effects
 
 
 def pixels(mode, t, points):
@@ -61,6 +64,20 @@ def parse(args, modes):
             except ValueError as e:
                 raise SystemExit(str(e))
             del args[:n]
+        elif a == "larson":         # larson [centerpix fadepix [seconds]] [color]
+            numbers = []
+            while args and len(numbers) < 3:
+                try:
+                    numbers.append(float(args[0]))
+                except ValueError:
+                    break
+                args.pop(0)
+            options = {"color": args.pop(0)} if args and args[0] in C else {}
+            if len(numbers) == 1:
+                raise SystemExit("usage: ./bench.py [prop ...] larson "
+                                 "[centerpix fadepix [seconds]] [color]")
+            sizes = [int(x) for x in numbers[:2]]
+            mode = effects.larson(*sizes, *numbers[2:], **options)
         elif a in modes:
             mode = a
         else:
@@ -74,7 +91,8 @@ def parse(args, modes):
 
 
 def main():
-    modes = (*C, "cycle", "chase", "wheel", *EFFECTS)
+    animated = ("cycle", "chase", "wheel", *EFFECTS)
+    modes = (*C, *animated)
     runs = parse(sys.argv[1:], modes)
     ip, props, virtual = rig.load()
     targets, mode_of, unknown = [], {}, []
@@ -86,11 +104,13 @@ def main():
                 targets.append(p)
             mode_of[p.name] = mode
     if unknown:
-        raise SystemExit(f"No prop or mode {unknown}.\nProps: "
-                         + ", ".join(p.name for p in props + virtual)
-                         + "\nModes: " + ", ".join(modes))
+        raise SystemExit(f"No prop or mode {unknown}.\n"
+                         + rig.listing(props, virtual)
+                         + "\nColors: " + ", ".join(C)
+                         + "\nEffects: " + ", ".join(animated))
     rig.play(ip, props, targets,
              lambda t, p: pixels(mode_of[p.name], t, p.points))
+
 
 if __name__ == "__main__":
     main()
