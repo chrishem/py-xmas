@@ -8,22 +8,35 @@ from colors import COLORS as C
 # An effect can also be a plain color, which holds steady: "white", C.WHITE or
 # (1, 0.5, 0). Example, rainbow outside and white inside one cane:
 #   (60, {"N_Cane/Outside": effects.rainbow, "N_Cane/Inside": C.WHITE}),
-# Most effects take settings by keyword; leave them out for the defaults
-# (README lists every setting and its default):
-#   (60, {"InsideTree": classic.sparkle_flip(count=6)}),
-#   (60, {"InsideTree": classic.sparkle_flip(count=6, max_wait=2, sparkle_color="gold")}),
-#   (60, {"InsideTree": effects.rainbow(seconds=5, wheels=2)}),
-#   (60, {"S_Eaves": effects.stripes(width=0.05, colors=["red", "white", "green"])}),
-#   (60, {"joy": effects.fill_up(seconds=2, color=C.GOLD)}),
 SHOW = [
-    (60, {"InsideTree": effects.rainbow}),   # rainbow
-    (60, {"InsideTree": classic.wipe_inward}),   # wipe_inward
-    (60, {"InsideTree": classic.confetti}),   # confetti
-    (60, {"InsideTree": classic.sparkle_rainbow}),   # sparkle_rainbow
-    (60, {"InsideTree": classic.rainbow_chase}),   # rainbow_chase
-    (60, {"InsideTree": classic.random_fade}),   # random_fade
-    (60, {"InsideTree": classic.sparkle_flip}),   # sparkle_flip
-    (60, {"InsideTree": effects.gradfill("down", ["red", "orange", "yellow", "green", "blue", "purple"])}),   # gradfill down red,orange,yellow,green,blue,purple
+    (300, {
+        "InsideTree":       classic.sparkle_rainbow,
+        "Eaves":            classic.sparkle_flip,
+        "N_Cane":           effects.gradfill("up", ["red", "white", "green"]),
+        "S_Cane":           effects.gradfill("up", ["red", "white", "green"]),
+        "N_FHB":            C.RED,
+        "S_FHB":            C.GREEN,
+    }),
+    (60, {
+        "InsideTree":       classic.sparkle_flip,
+        "Eaves":            effects.larson(seconds=10),
+        "N_Cane/Outside":   classic.red_green_flip,
+        "N_Cane/Inside":    classic.confetti,
+        "S_Cane/Outside":   classic.red_green_flip,
+        "S_Cane/Inside":    classic.confetti,
+        "N_FHB":            C.RED,
+        "S_FHB":            C.GREEN,
+    }),
+
+    (10, {"InsideTree": effects.stripes}),   # stripes
+    (10, {"InsideTree": effects.rainbow}),   # rainbow
+    (10, {"InsideTree": classic.wipe_inward}),   # wipe_inward
+    (10, {"InsideTree": classic.sparkle_rainbow}),   # sparkle_rainbow
+    (10, {"InsideTree": classic.holiday_colors}),   # holiday_colors
+    (10, {"InsideTree": classic.random_fade}),   # random_fade
+    (10, {"InsideTree": classic.sparkle_flip}),   # sparkle_flip
+    (10, {"InsideTree": effects.gradfill("up", ["red", "white"])}),   # gradfill up red,white
+
 ]
 
 
