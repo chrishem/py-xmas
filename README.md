@@ -89,6 +89,41 @@ A plain color in place of an effect holds steady: `C.WHITE`, `"white"` or `(1, 0
 
 Available: `stripes`, `fill`, `solid(color)`, `gradfill(...)`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`, `larson(centerpix=5, fadepix=3, seconds=2, color="red")` (Larson/Knight Rider scanner: `centerpix` full-color pixels, `fadepix` fading to black on each side, bouncing when the center's midpoint sits on the end pixel; e.g. `{"S_Eaves": effects.larson(1, 4)}` or `effects.larson(3, 4, 1.5, "blue")`; ready-made `larson_5_3` (the defaults), `larson_1_4`, `larson_3_4`, `larson_1_8`).
 
+### Effect settings
+
+Most effects have settings you can override from `show.py`. Name the effect bare for its defaults, or call it with keywords to change some:
+
+```python
+(60, {"bench": classic.sparkle_flip}),                          # defaults
+(60, {"bench": classic.sparkle_flip(count=6, max_wait=2)}),     # 6 sparkles, shorter waits
+(60, {"joy": effects.fill_up(seconds=2, color="gold")}),
+(60, {"S_Eaves": effects.stripes(colors=["red", "white", "green"])}),
+```
+
+Settings are keyword-only. A setting ending in `color` takes a name from `colors.py` or `(r, g, b)`; one ending in `colors` takes a list of them. A misspelled setting, unknown color or non-number fails when `show.py` starts. On the command line: `./bench.py sparkle_flip:count=6,max_wait=2.5,colors=blue+white`.
+
+To make a new effect tunable, decorate it with `@tunable` (from `tune.py`) and put its settings after `*`, numbers first, colors last: `def f(t, points, *, seconds=4, color=C.RED)`. Times are in seconds.
+
+| Effect | Settings (defaults) |
+|---|---|
+| `effects.stripes` | `width=0.12` (of the prop's 0..1 span), `speed=0.15`, `colors=["red", "white"]` |
+| `effects.fill_up`, `fill_down`, `fill_ltr`, `fill_rtl` (`fill` = `fill_up`) | `seconds=4`, `color="red"` |
+| `effects.color_wipe` | `step=0.05` (per pixel), `colors=["red", "green", "blue"]` |
+| `effects.theater_chase` | `step=0.05`, `spacing=3`, `steps_per_color=30`, `colors=["dim_white", "dim_red", "dim_blue"]` |
+| `effects.rainbow` | `seconds=2.56` (per turn), `wheels=1` (along the prop) |
+| `effects.theater_chase_rainbow` | `step=0.05`, `spacing=3`, `drift_steps=90` |
+| `classic.wipe_inward` | `step=0.025`, `hold=0.5` |
+| `classic.confetti` | `interval=0.005` |
+| `classic.sparkle` | `swap=2.5`, `count=8`, `max_wait=1.0`, `numblinks=5`, `blink=0.05`, `colors=["red", "green"]`, `sparkle_color="white"` |
+| `classic.sparkle_rainbow` | `count=3`, `max_wait=2.5`, `numblinks=5`, `blink=0.05`, `step=0.024`, `sparkle_color="white"` |
+| `classic.holiday_colors` | `colors=["red", "blue", "arduino_orange", "green", "white"]` |
+| `classic.rainbow_chase` | `step=0.024` (one turn is 256 steps) |
+| `classic.random_fade` | `fade=1.4`, `hold=0.25` |
+| `classic.red_green_flip` | `interval=0.025`, `colors=["red", "green"]` |
+| `classic.sparkle_flip` | `count=2`, `max_wait=5`, `numblinks=4`, `blink=0.05`, `interval=0.025`, `colors=["red", "green"]`, `sparkle_color="white"` |
+
+Sparkle settings: `count` is the most sparkles at once, `max_wait` the longest pause before one starts, `numblinks` the most blinks per sparkle (0..numblinks), `blink` seconds on and then off. `larson`, `gradfill`, `solid`, `delay` and `freeze` already take their settings as arguments; `blackout` has none.
+
 Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
 
 ## Brightness and gamma
@@ -103,6 +138,7 @@ Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED`
 |---|---|
 | `lights.py` | DDP sender, `FPS`, `BRIGHTNESS` (its built-in demo is obsolete; don't run it) |
 | `colors.py` | Named colors (`COLORS.RED`, `COLORS["red"]`) |
+| `tune.py` | `@tunable`: effect settings overridable from `show.py` |
 | `rig.py` | Loads `props.toml` and models |
 | `xmodel2csv.py` | xmodel parser; also a CLI converter |
 | `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |

@@ -1,11 +1,17 @@
 """Effects: (time, points) -> one (r, g, b) per point. Add new ones here."""
 import colorsys
 from colors import COLORS as C
+from tune import tunable, rgb, rgbs
 
 
-def stripes(t, points):
+@tunable
+def stripes(t, points, *, width=0.12, speed=0.15, colors=(C.RED, C.WHITE)):
+    """Diagonal stripes, each `width` wide (the prop spans 0..1), drifting
+    `speed` per second, cycling through `colors`."""
+    colors = rgbs(colors)
+    period = width * len(colors)
     return [C.OFF if p is None else
-            C.RED if (p[0] + p[1] + t * 0.15) % 0.24 < 0.12 else C.WHITE
+            colors[min(int((p[0] + p[1] + t * speed) % period / width), len(colors) - 1)]
             for p in points]
 
 
@@ -16,32 +22,37 @@ def _flat_fallback(points, axis):
     return 1 - axis if values and min(values) == max(values) else axis
 
 
-def _fill(t, points, axis, backwards):
-    """Fill each prop with red over 4 seconds along axis 0 (u) or 1 (v)."""
+def _fill(t, points, axis, backwards, seconds, color):
+    """Fill each prop with color over `seconds` along axis 0 (u) or 1 (v), repeating."""
     axis = _flat_fallback(points, axis)
     values = [p[axis] for p in points if p]
     low, high = min(values), max(values)
     span = (high - low) or 1
-    done = (t % 4) / 4
-    return [C.RED if p and ((high - p[axis]) if backwards
-                          else (p[axis] - low)) / span <= done else C.OFF
+    done = (t % seconds) / seconds
+    color = rgb(color)
+    return [color if p and ((high - p[axis]) if backwards
+                            else (p[axis] - low)) / span <= done else C.OFF
             for p in points]
 
 
-def fill_up(t, points):
-    return _fill(t, points, 1, True)        # v points down
+@tunable
+def fill_up(t, points, *, seconds=4, color=C.RED):
+    return _fill(t, points, 1, True, seconds, color)        # v points down
 
 
-def fill_down(t, points):
-    return _fill(t, points, 1, False)
+@tunable
+def fill_down(t, points, *, seconds=4, color=C.RED):
+    return _fill(t, points, 1, False, seconds, color)
 
 
-def fill_ltr(t, points):
-    return _fill(t, points, 0, False)
+@tunable
+def fill_ltr(t, points, *, seconds=4, color=C.RED):
+    return _fill(t, points, 0, False, seconds, color)
 
 
-def fill_rtl(t, points):
-    return _fill(t, points, 0, True)
+@tunable
+def fill_rtl(t, points, *, seconds=4, color=C.RED):
+    return _fill(t, points, 0, True, seconds, color)
 
 
 fill = fill_up      # old name, still works
@@ -50,12 +61,10 @@ fill = fill_up      # old name, still works
 def solid(color):
     """Build a steady single-color effect. color: a name from colors.py
     ("white") or an (r, g, b) tuple, e.g. solid(C.WHITE)."""
-    rgb = C[color] if isinstance(color, str) else tuple(color)
-    if len(rgb) != 3:
-        raise ValueError(f"solid needs a color name or (r, g, b), not {color!r}")
+    color = rgb(color)
 
     def effect(t, points):
-        return [C.OFF if p is None else rgb for p in points]
+        return [C.OFF if p is None else color for p in points]
     return effect
 
 
@@ -119,34 +128,42 @@ def _hue(h):
     return tuple(c ** 2.6 for c in colorsys.hsv_to_rgb(h % 1, 1, 1))
 
 
-def color_wipe(t, points):
-    """Red, then green, then blue, each wiping over the last."""
-    colors = [C.RED, C.GREEN, C.BLUE]
+@tunable
+def color_wipe(t, points, *, step=STEP, colors=(C.RED, C.GREEN, C.BLUE)):
+    """Each color in turn wipes over the last, one pixel per `step` seconds."""
+    colors = rgbs(colors)
     n = len(points)
-    wipe, done = divmod(int(t / STEP), n)
-    new = colors[wipe % 3]
-    old = colors[(wipe - 1) % 3] if wipe else C.OFF
+    wipe, done = divmod(int(t / step), n)
+    new = colors[wipe % len(colors)]
+    old = colors[(wipe - 1) % len(colors)] if wipe else C.OFF
     return [new if i <= done else old for i in range(n)]
 
 
-def theater_chase(t, points):
-    """Marquee: every third pixel; half-bright white, red, blue (1.5 s each)."""
-    step = int(t / STEP)
-    color = [C.DIM_WHITE, C.DIM_RED, C.DIM_BLUE][step // 30 % 3]
-    return [color if i % 3 == step % 3 else C.OFF for i in range(len(points))]
+@tunable
+def theater_chase(t, points, *, step=STEP, spacing=3, steps_per_color=30,
+                  colors=(C.DIM_WHITE, C.DIM_RED, C.DIM_BLUE)):
+    """Marquee: every `spacing`th pixel lit, moving one pixel per `step`
+    seconds; the color changes every `steps_per_color` steps (1.5 s)."""
+    step = int(t / step)
+    colors = rgbs(colors)
+    color = colors[step // steps_per_color % len(colors)]
+    return [color if i % spacing == step % spacing else C.OFF
+            for i in range(len(points))]
 
 
-def rainbow(t, points):
-    """One color wheel along the prop, rotating every 2.56 s."""
+@tunable
+def rainbow(t, points, *, seconds=2.56, wheels=1):
+    """`wheels` color wheels along the prop, rotating once per `seconds`."""
     n = len(points)
-    return [_hue(t / 2.56 + i / n) for i in range(n)]
+    return [_hue(t / seconds + i * wheels / n) for i in range(n)]
 
 
-def theater_chase_rainbow(t, points):
-    """Marquee whose colors drift around the wheel (once per 90 steps)."""
-    step, n = int(t / STEP), len(points)
-    return [_hue(step / 90 + i / n) if i % 3 == step % 3 else C.OFF
-            for i in range(n)]
+@tunable
+def theater_chase_rainbow(t, points, *, step=STEP, spacing=3, drift_steps=90):
+    """Marquee whose colors drift around the wheel (once per `drift_steps` steps)."""
+    step, n = int(t / step), len(points)
+    return [_hue(step / drift_steps + i / n) if i % spacing == step % spacing
+            else C.OFF for i in range(n)]
 
 
 def larson(centerpix=5, fadepix=3, seconds=2, color="red"):
@@ -157,7 +174,7 @@ def larson(centerpix=5, fadepix=3, seconds=2, color="red"):
     pixel (the rest is clipped off the end; the end pixel stays full). It moves
     between pixels smoothly, so it suits any length. Follows wiring order (pixel index).
     In show.py: {"S_Eaves": effects.larson(1, 4)}."""
-    rgb = C[color] if isinstance(color, str) else tuple(color)
+    color = rgb(color)
     half = (centerpix - 1) / 2       # center pixels each side of the midpoint
     reach = fadepix + 1              # the first dark pixel, counted from the center's edge
 
@@ -170,7 +187,7 @@ def larson(centerpix=5, fadepix=3, seconds=2, color="red"):
             past = max(0.0, abs(i - mid) - half)
             level = max(0.0, 1 - past / reach) ** 2
             out.append(C.OFF if p is None or not level
-                       else tuple(c * level for c in rgb))
+                       else tuple(c * level for c in color))
         return out
     return effect
 

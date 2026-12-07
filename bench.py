@@ -14,9 +14,11 @@
 ./bench.py Eaves larson 3 4 2 blue  center, fade, then optional seconds per pass (2) and color (red)
 ./bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip
                                  each mode applies to the props before it
+./bench.py sparkle_flip:count=6,max_wait=2,colors=blue+white
+                                 override an effect's settings (see README)
 """
 import inspect, sys
-import classic, effects, rig
+import classic, effects, rig, tune
 from colors import COLORS as C
 
 DEFAULT_PROP = "bench"
@@ -78,6 +80,12 @@ def parse(args, modes):
                                  "[centerpix fadepix [seconds]] [color]")
             sizes = [int(x) for x in numbers[:2]]
             mode = effects.larson(*sizes, *numbers[2:], **options)
+        elif a.partition(":")[0] in EFFECTS and ":" in a:   # effect:setting=value,...
+            name, _, text = a.partition(":")
+            try:
+                mode = tune.parse(EFFECTS[name], text)
+            except (TypeError, ValueError) as e:
+                raise SystemExit(str(e))
         elif a in modes:
             mode = a
         else:
