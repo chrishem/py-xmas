@@ -12,6 +12,8 @@
 ./bench.py Eaves larson           Larson scanner: 5 full-color pixels, 3-pixel fades, red
 ./bench.py Eaves larson_1_4      ready-made scanners are named larson_CENTER_FADE
 ./bench.py Eaves larson 3 4 2 blue  center, fade, then optional seconds per pass (2) and color (red)
+./bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip
+                                 each mode applies to the props before it
 """
 import inspect, sys
 import classic, effects, rig
@@ -26,7 +28,9 @@ EFFECTS = {name: f for module in (effects, classic)
 
 
 def pixels(mode, t, points):
-    """RGB tuples (0..1) for one prop at time t."""
+    """RGB tuples (0..1) for one prop at time t. mode is a name or a callable."""
+    if callable(mode):
+        return mode(t, points)
     if mode in EFFECTS:
         return EFFECTS[mode](t, points)
     count = len(points)
@@ -40,43 +44,72 @@ def pixels(mode, t, points):
     return [C[mode]] * count
 
 
+def parse(args, modes):
+    """[prop ...] mode [prop ...] mode ... -> [(patterns, mode)].
+    Each mode applies to the props since the previous mode; props with no
+    mode after them get "cycle", and a mode with no props gets the bench."""
+    runs, pats = [], []
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a == "gradfill":         # gradfill direction color color ...
+            n = 0
+            while n < len(args) and (n == 0 or args[n] in C):
+                n += 1
+            if n < 3:
+                raise SystemExit("usage: ./bench.py [prop ...] gradfill "
+                                 "up|down|ltr|rtl color color [color ...]")
+            try:
+                mode = effects.gradfill(args[0], args[1:n])
+            except ValueError as e:
+                raise SystemExit(str(e))
+            del args[:n]
+        elif a == "larson":         # larson [centerpix fadepix [seconds]] [color]
+            numbers = []
+            while args and len(numbers) < 3:
+                try:
+                    numbers.append(float(args[0]))
+                except ValueError:
+                    break
+                args.pop(0)
+            options = {"color": args.pop(0)} if args and args[0] in C else {}
+            if len(numbers) == 1:
+                raise SystemExit("usage: ./bench.py [prop ...] larson "
+                                 "[centerpix fadepix [seconds]] [color]")
+            sizes = [int(x) for x in numbers[:2]]
+            mode = effects.larson(*sizes, *numbers[2:], **options)
+        elif a in modes:
+            mode = a
+        else:
+            pats.append(a)
+            continue
+        runs.append((pats or [DEFAULT_PROP], mode))
+        pats = []
+    if pats or not runs:
+        runs.append((pats or [DEFAULT_PROP], "cycle"))
+    return runs
+
+
 def main():
     animated = ("cycle", "chase", "wheel", *EFFECTS)
     modes = (*C, *animated)
-    args = sys.argv[1:]
-    if "gradfill" in args:          # [prop ...] gradfill direction color color ...
-        i = args.index("gradfill")
-        if len(args) < i + 4:
-            raise SystemExit("usage: ./bench.py [prop ...] gradfill "
-                             "up|down|ltr|rtl color color [color ...]")
-        try:
-            EFFECTS["gradfill"] = effects.gradfill(args[i + 1], args[i + 2:])
-        except ValueError as e:
-            raise SystemExit(str(e))
-        mode, args = "gradfill", args[:i]
-    elif "larson" in args:          # [prop ...] larson [centerpix fadepix [seconds]] [color]
-        i = args.index("larson")
-        try:
-            numbers = [float(a) for a in args[i + 1:i + 4] if a not in C]
-            colors = args[i + 1 + len(numbers):]
-            if len(numbers) == 1 or len(colors) > 1:
-                raise ValueError
-            options = {"color": colors[0]} if colors else {}
-            sizes = [int(x) for x in numbers[:2]]
-            EFFECTS["larson"] = effects.larson(*sizes, *numbers[2:], **options)
-        except (ValueError, KeyError):
-            raise SystemExit("usage: ./bench.py [prop ...] larson [centerpix fadepix [seconds]] [color]")
-        mode, args = "larson", args[:i]
-    else:
-        mode = args.pop() if args and args[-1] in modes else "cycle"
+    runs = parse(sys.argv[1:], modes)
     ip, props, virtual = rig.load()
-    targets, unknown = rig.select(props + virtual, args or [DEFAULT_PROP])
+    targets, mode_of, unknown = [], {}, []
+    for pats, mode in runs:
+        hits, missed = rig.select(props + virtual, pats)
+        unknown += missed
+        for p in hits:
+            if p.name not in mode_of:
+                targets.append(p)
+            mode_of[p.name] = mode
     if unknown:
         raise SystemExit(f"No prop or mode {unknown}.\n"
                          + rig.listing(props, virtual)
                          + "\nColors: " + ", ".join(C)
                          + "\nEffects: " + ", ".join(animated))
-    rig.play(ip, props, targets, lambda t, p: pixels(mode, t, p.points))
+    rig.play(ip, props, targets,
+             lambda t, p: pixels(mode_of[p.name], t, p.points))
 
 
 if __name__ == "__main__":
