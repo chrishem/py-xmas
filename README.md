@@ -128,7 +128,7 @@ Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED`
 
 ## Brightness and gamma
 
-- `BRIGHTNESS` in `lights.py` is the dimming control.
+- `BRIGHTNESS` in `lights.py` is the default `maxbrite` for props that don't set one.
 - F48 ports are set to 100% brightness, gamma 1.0, on its Output Settings page. `push_f48.py` keeps those values.
 - Only the two rainbow effects apply gamma (2.6).
 
@@ -136,7 +136,7 @@ Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED`
 
 | File | Purpose |
 |---|---|
-| `lights.py` | DDP sender, `FPS`, `BRIGHTNESS` (its built-in demo is obsolete; don't run it) |
+| `lights.py` | DDP sender, sender lock, `FPS`, `BRIGHTNESS` (a library; nothing to run) |
 | `colors.py` | Named colors (`COLORS.RED`, `COLORS["red"]`) |
 | `tune.py` | `@tunable`: effect settings overridable from `show.py` |
 | `rig.py` | Loads `props.toml` and models |
