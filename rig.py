@@ -278,6 +278,30 @@ def select(props, patterns):
     return [known[n] for n in dict.fromkeys(matched)], unknown
 
 
+def listing(props, virtual):
+    """Text listing of targets: props with pixel counts and their subs
+    (targeted as "prop/sub"), then groups with their members."""
+    subs = {}
+    for v in virtual:
+        if isinstance(v, Sub):
+            subs.setdefault(v.prop.name, []).append(v.name.split("/", 1)[1])
+    groups = [v for v in virtual if isinstance(v, Group)]
+    width = max(len(p.name) for p in props + groups)
+    lines = ["Props (pixels; subs as prop/sub):"]
+    for p in props:
+        line = f"  {p.name:<{width}}  {len(p.points):>4}"
+        if p.name in subs:
+            line += "  subs: " + ", ".join(subs[p.name])
+        lines.append(line)
+    if groups:
+        lines.append("Groups:")
+        for g in groups:
+            members = ", ".join(m.name + (" (reversed)" if back else "")
+                                for m, back in g.members)
+            lines.append(f"  {g.name:<{width}}  {len(g.points):>4}  {members}")
+    return "\n".join(lines)
+
+
 def _stop(signum, frame):
     raise KeyboardInterrupt
 
