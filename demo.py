@@ -10,7 +10,7 @@ Keys while it runs (no Enter needed):
   n  skip to the next effect
   p  go back to the previous effect
   q  stop (Ctrl-C works too)
-At the end it lists the favorites as a SHOW list to paste into show.py.
+At the end it lists the favorites as [[scene]] tables to paste into a show file.
 """
 import argparse, json, select, sys, termios, tty
 import classic, effects, lights, rig
@@ -24,7 +24,7 @@ GRADFILLS = [("up", ["red", "white"]),
 
 
 def demo_effects():
-    """[(name, effect, code for show.py)] in file order; aliases such as
+    """[(name, effect, entry for a show file)] in file order; aliases such as
     fill = fill_up appear once."""
     found, seen = [], set()
     for module in (effects, classic):
@@ -33,11 +33,12 @@ def demo_effects():
                     and not name.startswith("_") and name not in SKIP
                     and f not in seen):
                 seen.add(f)
-                found.append((name, f, f"{module.__name__}.{name}"))
+                found.append((name, f, json.dumps(name)))
     for direction, colors in GRADFILLS:
         found.append((f"gradfill {direction} {','.join(colors)}",
                       effects.gradfill(direction, colors),
-                      f"effects.gradfill({json.dumps(direction)}, {json.dumps(colors)})"))
+                      f'{{ effect = "gradfill", direction = {json.dumps(direction)}, '
+                      f"colors = {json.dumps(colors)} }}"))
     return found
 
 
@@ -65,12 +66,12 @@ class Keys:
 
 
 def show_list(faves, seconds, names):
-    """SHOW lines for show.py; names are the prop names, or ["*"] for all."""
-    lines = ["SHOW = ["]
-    for name, code in faves:
-        scene = ", ".join(f"{json.dumps(n)}: {code}" for n in names)
-        lines.append(f"    ({seconds:g}, {{{scene}}}),   # {name}")
-    return "\n".join(lines + ["]"])
+    """[[scene]] tables for a show file; names are the prop names, or ["*"] for all."""
+    lines = []
+    for name, entry in faves:
+        lines += [f"[[scene]]   # {name}", f"seconds = {seconds:g}"]
+        lines += [f"{json.dumps(n)} = {entry}" for n in names] + [""]
+    return "\n".join(lines)
 
 
 def main():
@@ -130,9 +131,7 @@ def main():
         return
     everything = {p.name for p in targets} == {p.name for p in props}
     names = ["*"] if everything else [p.name for p in targets]
-    print(f"\nFavorites ({len(faves)}). For show.py"
-          + (", which also needs 'import classic'" if any(
-              c.startswith("classic.") for _, c in faves.values()) else "") + ":\n")
+    print(f"\nFavorites ({len(faves)}). For a show file in shows/:\n")
     print(show_list([faves[i] for i in sorted(faves)], args.seconds, names))
 
 

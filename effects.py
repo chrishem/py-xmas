@@ -173,7 +173,7 @@ def larson(centerpix=5, fadepix=3, seconds=2, color="red"):
     the last and back, one pass per `seconds`, bouncing when it sits on the end
     pixel (the rest is clipped off the end; the end pixel stays full). It moves
     between pixels smoothly, so it suits any length. Follows wiring order (pixel index).
-    In show.py: {"S_Eaves": effects.larson(1, 4)}."""
+    In a show file: S_Eaves = { effect = "larson", centerpix = 1, fadepix = 4 }."""
     color = rgb(color)
     half = (centerpix - 1) / 2       # center pixels each side of the midpoint
     reach = fadepix + 1              # the first dark pixel, counted from the center's edge

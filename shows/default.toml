@@ -1,0 +1,54 @@
+# The show from show.py's SHOW list, as of 2026-12-07. Run: ./show.py default
+# Every kind of entry, explained: shows/example.toml
+
+[[scene]]
+seconds = 300
+InsideTree = "sparkle_rainbow"
+Eaves = "sparkle_flip"
+N_Cane = { effect = "gradfill", direction = "up", colors = ["red", "white", "green"] }
+S_Cane = { effect = "gradfill", direction = "up", colors = ["red", "white", "green"] }
+N_FHB = "red"
+S_FHB = "green"
+
+[[scene]]
+seconds = 60
+InsideTree = "sparkle_flip"
+Eaves = { effect = "larson", seconds = 10 }
+"N_Cane/Outside" = "red_green_flip"
+"N_Cane/Inside" = "confetti"
+"S_Cane/Outside" = "red_green_flip"
+"S_Cane/Inside" = "confetti"
+N_FHB = "red"
+S_FHB = "green"
+
+[[scene]]
+seconds = 10
+InsideTree = "stripes"
+
+[[scene]]
+seconds = 10
+InsideTree = "rainbow"
+
+[[scene]]
+seconds = 10
+InsideTree = "wipe_inward"
+
+[[scene]]
+seconds = 10
+InsideTree = "sparkle_rainbow"
+
+[[scene]]
+seconds = 10
+InsideTree = "holiday_colors"
+
+[[scene]]
+seconds = 10
+InsideTree = "random_fade"
+
+[[scene]]
+seconds = 10
+InsideTree = "sparkle_flip"
+
+[[scene]]
+seconds = 10
+InsideTree = { effect = "gradfill", direction = "up", colors = ["red", "white"] }

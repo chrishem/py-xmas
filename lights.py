@@ -48,9 +48,21 @@ def _interrupt(signum, frame):
 def _unlock():
     """Empty the lock file on the way out, still holding the lock, so it names
     nobody once we're gone. A kill -9 skips this; the lock is freed anyway."""
-    _lock.seek(0)
-    _lock.truncate()
-    _lock.flush()
+    if _lock:
+        _lock.seek(0)
+        _lock.truncate()
+        _lock.flush()
+
+
+def unlock():
+    """Let another sender start now, before this process exits (show.py does
+    this on an MQTT stop, so Node-RED can start the next show at once)."""
+    global _lock
+    if _lock:
+        _unlock()
+        fcntl.flock(_lock, fcntl.LOCK_UN)
+        _lock.close()
+        _lock = None
 
 
 class DDP:
