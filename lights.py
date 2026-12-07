@@ -1,7 +1,7 @@
 """DDP sender for the F48, plus the frame rate and default brightness.
 The F48's address is f48_ip in props.toml; show.py, bench.py and demo.py
 send through DDP here. Run one sender at a time (see lock)."""
-import fcntl, os, socket, struct, sys
+import atexit, fcntl, os, signal, socket, struct, sys
 
 FPS = 40
 BRIGHTNESS = 0.33   # default maxbrite for props that don't set one
@@ -35,6 +35,22 @@ def lock():
     f.write(f"{os.path.basename(sys.argv[0]) or 'python'} (PID {os.getpid()})\n")
     f.flush()
     _lock = f                               # keep it open: closing would unlock
+    atexit.register(_unlock)
+    for sig in (signal.SIGTERM, signal.SIGHUP):   # kill / closed terminal: exit
+        if signal.getsignal(sig) is signal.SIG_DFL:   # normally, so blackout and
+            signal.signal(sig, _interrupt)            # _unlock still run
+
+
+def _interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
+def _unlock():
+    """Empty the lock file on the way out, still holding the lock, so it names
+    nobody once we're gone. A kill -9 skips this; the lock is freed anyway."""
+    _lock.seek(0)
+    _lock.truncate()
+    _lock.flush()
 
 
 class DDP:
