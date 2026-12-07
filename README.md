@@ -14,7 +14,7 @@ python3 bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip   # a mode per 
 python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
 ```
 
-Run one sender at a time. After changing ports, order or pixel counts in `props.toml`, push again.
+Only one of `show.py`, `bench.py`, `demo.py` (or anything else that opens `lights.DDP`) can send at a time: the first holds a lock on `/tmp/py-xmas.lock`, and a second one exits at once naming the first, e.g. `show.py (PID 1234) is already sending to the F48`. The lock goes away when that process ends, however it ends, so it never goes stale. Listings, `--help` and `push_f48.py` don't take it. After changing ports, order or pixel counts in `props.toml`, push again.
 
 ## props.toml
 

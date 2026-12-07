@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tiny pixel show engine: effects -> frame buffer -> DDP -> F48."""
-import colorsys, math, random, socket, struct, time
+import colorsys, fcntl, math, os, random, socket, struct, sys, time
 from colors import COLORS as C
 
 F48_IP = "10.35.9.10"   # change me
@@ -11,8 +11,39 @@ BRIGHTNESS = 0.33
 PROPS = {"eaves": (0, 100), "star": (100, 50)}
 
 
+LOCK_FILE = "/tmp/py-xmas.lock"
+_lock = None
+
+
+def lock():
+    """Make this the only py-xmas script sending to the F48, or exit naming
+    the one that is. Held until the process ends, however it ends (the OS
+    drops it), so a crash or kill never leaves a stale lock."""
+    global _lock
+    if _lock:
+        return
+    f = open(LOCK_FILE, "a+")
+    try:
+        os.chmod(LOCK_FILE, 0o666)          # so another user can take it later
+    except OSError:
+        pass
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.seek(0)
+        holder = f.read().strip() or "another process"
+        raise SystemExit(f"{holder} is already sending to the F48; stop it first "
+                         f"(lock: {LOCK_FILE}).")
+    f.seek(0)
+    f.truncate()
+    f.write(f"{os.path.basename(sys.argv[0]) or 'python'} (PID {os.getpid()})\n")
+    f.flush()
+    _lock = f                               # keep it open: closing would unlock
+
+
 class DDP:
     def __init__(self, ip, port=4048):
+        lock()                              # one sender at a time
         self.addr, self.seq = (ip, port), 0
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 

@@ -13,7 +13,7 @@ Keys while it runs (no Enter needed):
 At the end it lists the favorites as a SHOW list to paste into show.py.
 """
 import argparse, json, select, sys, termios, tty
-import classic, effects, rig
+import classic, effects, lights, rig
 
 DEFAULT_PROP = "bench"
 SKIP = {"blackout", "gradfill", "delay", "freeze", "solid", "larson"}   # dark, or need arguments
@@ -91,6 +91,7 @@ def main():
     if unknown:
         ap.error(f"no prop matches {unknown}.\n" + rig.listing(props, virtual))
     playlist = demo_effects()
+    lights.lock()                           # before printing, if another sender has it
     print(f"{len(playlist)} effects, {args.seconds:g} s each, on "
           + ", ".join(p.name for p in targets)
           + ".  f = favorite, n = next, p = previous, q = quit")
