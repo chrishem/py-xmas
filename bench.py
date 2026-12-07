@@ -41,7 +41,8 @@ def pixels(mode, t, points):
 
 
 def main():
-    modes = (*C, "cycle", "chase", "wheel", *EFFECTS)
+    animated = ("cycle", "chase", "wheel", *EFFECTS)
+    modes = (*C, *animated)
     args = sys.argv[1:]
     if "gradfill" in args:          # [prop ...] gradfill direction color color ...
         i = args.index("gradfill")
@@ -73,7 +74,8 @@ def main():
     if unknown:
         raise SystemExit(f"No prop or mode {unknown}.\nProps: "
                          + ", ".join(p.name for p in props + virtual)
-                         + "\nModes: " + ", ".join(modes))
+                         + "\nColors: " + ", ".join(C)
+                         + "\nEffects: " + ", ".join(animated))
     rig.play(ip, props, targets, lambda t, p: pixels(mode, t, p.points))
 
 
