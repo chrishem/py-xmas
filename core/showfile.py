@@ -12,10 +12,10 @@ before anything lights.
 """
 import inspect, tomllib
 from pathlib import Path
-import classic, effects
-from colors import COLORS as C
+from . import classic, effects
+from .colors import COLORS as C
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # the repo root
 SHOWS = HERE / "shows"
 
 
@@ -29,7 +29,7 @@ def _effects():
                 if name in C:
                     raise RuntimeError(f"effect {name!r} has a color's name")
                 found.setdefault(name, f)
-                found[f"{module.__name__}.{name}"] = f
+                found[f"{module.__name__.rpartition('.')[2]}.{name}"] = f   # classic.x, not core.classic.x
     return found
 
 

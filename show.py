@@ -13,7 +13,7 @@ Ctrl-C, kill or systemctl stop blacks out, frees the sender lock and exits
 see README, "MQTT". Show files: see shows/example.toml.
 """
 import argparse, logging, queue, signal, sys, time, tomllib
-import lights, localcfg, remote, rig, showfile
+from core import lights, localcfg, remote, rig, showfile
 
 log = logging.getLogger("show")
 

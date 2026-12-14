@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert an xLights custom .xmodel into index,u,v pixel positions.
-usage: xmodel2csv.py prop.xmodel > prop.csv
+usage: python3 -m core.xmodel2csv prop.xmodel > prop.csv
 index is wiring order (0-based); u goes right, v goes DOWN."""
 import sys
 import xml.etree.ElementTree as ET

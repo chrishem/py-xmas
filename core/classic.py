@@ -2,8 +2,8 @@
 form as effects.py. They follow wiring order and apply no gamma, as the sketch did.
 t is seconds since the scene started."""
 import random
-from colors import COLORS as C
-from tune import tunable, rgb, rgbs
+from .colors import COLORS as C
+from .tune import tunable, rgb, rgbs
 
 _SEED = random.randrange(1 << 30)   # different patterns on each run
 _memory = {}                        # effects that build on earlier frames

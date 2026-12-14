@@ -14,7 +14,7 @@ call with (t, points) to render a frame, as with any effect. A misspelled
 setting fails when show.py starts, not halfway through the show.
 """
 import functools, inspect, typing
-from colors import COLORS as C
+from .colors import COLORS as C
 
 
 def rgb(color):

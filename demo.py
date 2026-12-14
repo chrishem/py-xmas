@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cycle through every effect in effects.py and classic.py on one or more props
+"""Cycle through every effect in core/effects.py and core/classic.py on one or more props
 (default InsideTree, rig.DEFAULT_PROP); everything else stays dark. Runs through them once.
 
 ./demo.py                        10 s per effect on InsideTree
@@ -13,7 +13,7 @@ Keys while it runs (no Enter needed):
 At the end it lists the favorites as [[scene]] tables to paste into a show file.
 """
 import argparse, json, select, sys, termios, tty
-import classic, effects, lights, rig
+from core import classic, effects, lights, rig
 
 SKIP = {"blackout", "gradfill", "delay", "freeze", "solid", "larson"}   # dark, or need arguments
 
