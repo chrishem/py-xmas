@@ -10,6 +10,8 @@ import json, logging, os, queue
 
 log = logging.getLogger("mqtt")
 
+# Fallbacks and the list of allowed keys, not settings: don't edit these.
+# Your values go in secrets.toml's [mqtt] (gitignored), which overrides them.
 DEFAULTS = {
     "host": "localhost",
     "port": 1883,
