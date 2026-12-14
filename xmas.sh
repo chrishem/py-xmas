@@ -9,7 +9,7 @@ for k in ("host", "port", "username", "password", "topic", "status_topic"):
     print(f"{k}={shlex.quote(str(m[k]))}")')" || exit 1
 mq() { "$@" -h "$host" -p "$port" ${username:+-u "$username"} ${password:+-P "$password"}; }
 # status: listen first; the old retained status arrives at once, the answer after it
-[ "$1" = status ] && { f=$(mktemp); mq exec mosquitto_sub -W 6 -t "$status_topic" >"$f" 2>/dev/null & sleep 1; n=$(wc -l <"$f"); }
+[ "$1" = status ] && { f=$(mktemp); mq exec mosquitto_sub -t "$status_topic" >"$f" & sleep 1; n=$(wc -l <"$f"); }
 cmd=$1; shift; mq mosquitto_pub -q 1 -t "$topic/$cmd" -m "$*" || exit 1
 [ "$cmd" = status ] || exit 0
 for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; [ "$(wc -l <"$f")" -gt "$n" ] && break; done
