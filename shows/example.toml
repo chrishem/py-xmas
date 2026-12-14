@@ -37,6 +37,12 @@ Eaves = { effect = "stripes", colors = ["red", "white", "green"], speed = 0.3 }
 N_Cane = { effect = "fill_up", seconds = 2, color = "gold" }
 S_Cane = { effect = "fill_up", seconds = 2, color = [1, 0.8, 0] }
 
+[[scene]]
+seconds = 60
+# Alternate colors by row: horizontal bands one cane row (0.0446) tall.
+N_Cane = { effect = "stripes", direction = "horizontal", colors = ["red", "white"], width = 0.0446, speed = 0 }
+S_Cane = { effect = "stripes", direction = "horizontal", colors = ["red", "white"], width = 0.0446, speed = 0.05 }
+
 # Builders: effects that need settings of their own.
 [[scene]]
 seconds = 30

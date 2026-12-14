@@ -13,7 +13,7 @@ effect's normal behavior. A setting named *color takes a color name or
 call with (t, points) to render a frame, as with any effect. A misspelled
 setting fails when show.py starts, not halfway through the show.
 """
-import functools, inspect
+import functools, inspect, typing
 from colors import COLORS as C
 
 
@@ -43,8 +43,17 @@ def settings(fx):
             if p.kind is p.KEYWORD_ONLY}
 
 
+def choices(fx):
+    """{name: allowed values} for settings annotated Literal["a", "b", ...]."""
+    fx = getattr(fx, "__wrapped__", fx)
+    return {k: typing.get_args(p.annotation)
+            for k, p in inspect.signature(fx).parameters.items()
+            if typing.get_origin(p.annotation) is typing.Literal}
+
+
 def tunable(fx):
     defaults = settings(fx)
+    allowed = choices(fx)
 
     def make(chosen):
         @functools.wraps(fx)
@@ -65,6 +74,9 @@ def tunable(fx):
                     if (isinstance(defaults[k], (int, float))
                           and not isinstance(v, (int, float))):
                         raise TypeError(f"{fx.__name__}: {k} must be a number, not {v!r}")
+                    if k in allowed and v not in allowed[k]:
+                        raise ValueError(f"{fx.__name__}: {k} must be one of "
+                                         f"{', '.join(map(repr, allowed[k]))}, not {v!r}")
                 return make({**chosen, **overrides})
             return fx(*args, **{**chosen, **overrides})     # effect(t, points)
         effect.chosen = dict(chosen)            # the overrides, for display

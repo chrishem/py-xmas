@@ -120,7 +120,7 @@ To make a new effect tunable, decorate it with `@tunable` (from `tune.py`) and p
 
 | Effect | Settings (defaults) |
 |---|---|
-| `effects.stripes` | `width=0.12` (of the prop's 0..1 span), `speed=0.15`, `colors=["red", "white"]` |
+| `effects.stripes` | `width=0.12` (of the prop's 0..1 span), `speed=0.15`, `colors=["red", "white"]`, `direction="diagonal"` (or `"horizontal"`: bands by height, one cane shaft row is 0.0446; or `"vertical"`) |
 | `effects.fill_up`, `fill_down`, `fill_ltr`, `fill_rtl` (`fill` = `fill_up`) | `seconds=4`, `color="red"` |
 | `effects.color_wipe` | `step=0.05` (per pixel), `colors=["red", "green", "blue"]` |
 | `effects.theater_chase` | `step=0.05`, `spacing=3`, `steps_per_color=30`, `colors=["dim_white", "dim_red", "dim_blue"]` |

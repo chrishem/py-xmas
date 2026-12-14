@@ -1,17 +1,23 @@
 """Effects: (time, points) -> one (r, g, b) per point. Add new ones here."""
 import colorsys
+from typing import Literal
 from colors import COLORS as C
 from tune import tunable, rgb, rgbs
 
 
 @tunable
-def stripes(t, points, *, width=0.12, speed=0.15, colors=(C.RED, C.WHITE)):
-    """Diagonal stripes, each `width` wide (the prop spans 0..1), drifting
-    `speed` per second, cycling through `colors`."""
+def stripes(t, points, *, width=0.12, speed=0.15, colors=(C.RED, C.WHITE),
+            direction: Literal["diagonal", "horizontal", "vertical"] = "diagonal"):
+    """Stripes, each `width` wide (the prop spans 0..1), drifting `speed` per
+    second, cycling through `colors`. `direction` "horizontal" gives bands by
+    height (rows), "vertical" bands left to right, "diagonal" both."""
     colors = rgbs(colors)
     period = width * len(colors)
+    pos = {"diagonal": lambda p: p[0] + p[1],
+           "horizontal": lambda p: p[1],
+           "vertical": lambda p: p[0]}[direction]
     return [C.OFF if p is None else
-            colors[min(int((p[0] + p[1] + t * speed) % period / width), len(colors) - 1)]
+            colors[min(int((pos(p) + t * speed) % period / width), len(colors) - 1)]
             for p in points]
 
 
