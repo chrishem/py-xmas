@@ -60,7 +60,7 @@ A sub is part of a prop, targeted as `"prop/sub"` in show, demo and bench. Effec
 name = "S_Cane"
 port = 1
 model = "models/coro_cane.xml"
-subs = {Inside = "1-66", Outside = "67-132"}
+subs = {Outside = "1-66", Inside = "67-132"}
 ```
 
 A group plays several props as one, so an effect runs across all of them. Members sit side by side, left to right in `members` order, bottoms lined up, one pixel spacing apart, and are scaled together like one model. A modeled member keeps its shape (with its own `mirror`); a straight string is a horizontal line. Each model is scaled to its own size first, so members come out about the same size whatever their real size. Index-based effects run in `members` order. `reverse` flips a member's pixel order; a straight string's line follows that order, and a model keeps its shape (use `mirror` to flip it). Each member keeps its own `maxbrite` and `balance`, and still works on its own by name.
