@@ -1,0 +1,35 @@
+# The nightly show the systemd service plays (./install-service.sh christmas).
+# Things come on in turn at the top of each loop: the tree, then the canes
+# at 2.5 s, then the eaves at 7.273 s (delay keeps a target dark until then).
+# Every kind of entry, explained: shows/example.toml
+
+[[scene]]
+seconds = 120
+InsideTree = "rainbow"
+"N_Cane/Inside" = { effect = "delay", seconds = 2.5, fx = "confetti" }
+"S_Cane/Inside" = { effect = "delay", seconds = 2.5, fx = "confetti" }
+"N_Cane/Outside" = { effect = "delay", seconds = 2.5, fx = { effect = "holiday_colors", colors = ["red", "white"] } }
+"S_Cane/Outside" = { effect = "delay", seconds = 2.5, fx = { effect = "holiday_colors", colors = ["red", "white"] } }
+Eaves = { effect = "delay", seconds = 7.273, fx = { effect = "larson", seconds = 10 } }
+N_FHB = "red"
+S_FHB = "green"
+
+[[scene]]
+seconds = 60
+InsideTree = "sparkle_flip"
+N_Cane = { effect = "gradfill", direction = "up", colors = ["red", "white", "green"] }
+S_Cane = { effect = "gradfill", direction = "up", colors = ["red", "white", "green"] }
+Eaves = { effect = "stripes", colors = ["red", "white", "green"], speed = 0.3 }
+N_FHB = "green"
+S_FHB = "red"
+
+[[scene]]
+seconds = 60
+InsideTree = "sparkle_rainbow"
+"N_Cane/Outside" = "red_green_flip"
+"S_Cane/Outside" = "red_green_flip"
+"N_Cane/Inside" = "warm_white"
+"S_Cane/Inside" = "warm_white"
+Eaves = "random_fade"
+N_FHB = "red"
+S_FHB = "green"

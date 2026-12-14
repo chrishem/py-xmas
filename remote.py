@@ -1,4 +1,4 @@
-"""MQTT for show.py: commands in (e.g. "stop" from Node-RED), status out.
+"""MQTT for show.py: commands in (play, stop, ... from Node-RED), status out.
 
 Settings are the [mqtt] table: broker and credentials in secrets.toml
 (gitignored), optionally topics in props.toml; leave it out of both to run
@@ -6,7 +6,7 @@ without MQTT.
 The connection runs in a background thread and keeps retrying, so the show
 plays on whether or not the broker is up. Needs paho-mqtt (pip install paho-mqtt).
 """
-import json, logging, os, queue
+import json, logging, os, queue, threading, time
 
 log = logging.getLogger("mqtt")
 
@@ -22,7 +22,22 @@ DEFAULTS = {
     "client_id": "",                    # "" = py-xmas-show-<pid>
     "topic": "xmas/show/command",       # commands to show.py
     "status_topic": "xmas/show/status", # show.py's state, retained; "" for none
+    # Sent before a show lights (from dark) and after it goes dark, e.g. to
+    # switch the XMAS outlets: [{topic = "...", payload = "ON"}, ...]
+    "before_play": [],
+    "after_stop": [],
+    "power_wait": 2,                    # seconds after before_play, for supplies to come up
 }
+
+
+def _messages(cfg, key):
+    msgs = cfg[key]
+    if not isinstance(msgs, list) or not all(
+            isinstance(m, dict) and isinstance(m.get("topic"), str) and m["topic"]
+            and isinstance(m.get("payload", ""), str)
+            and set(m) <= {"topic", "payload", "retain"} for m in msgs):
+        raise SystemExit(f"[mqtt] {key}: a list of {{topic = \"...\", payload = \"...\"}} "
+                         f"(retain = true optional), not {msgs!r}")
 
 
 def settings(cfg):
@@ -33,46 +48,56 @@ def settings(cfg):
                          f"settings are: {', '.join(DEFAULTS)}")
     if not cfg.get("host"):
         raise SystemExit("[mqtt]: no host; set it in secrets.toml (see secrets.example.toml)")
-    return {**DEFAULTS, **cfg}
+    cfg = {**DEFAULTS, **cfg}
+    _messages(cfg, "before_play")
+    _messages(cfg, "after_stop")
+    if not isinstance(cfg["power_wait"], (int, float)) or cfg["power_wait"] < 0:
+        raise SystemExit(f"[mqtt] power_wait: seconds, 0 or more, not {cfg['power_wait']!r}")
+    return cfg
 
 
 class Remote:
     """Connects in the background; commands arrive on .commands as text,
-    stripped and lowercased."""
+    stripped. status(info) publishes show.py's state (retained), and again
+    after every reconnect."""
 
-    def __init__(self, cfg, show):
+    def __init__(self, cfg):
         try:
             import paho.mqtt.client as mqtt
         except ImportError:
             raise SystemExit("[mqtt] is set but paho-mqtt isn't installed: "
                              "pip install paho-mqtt (or run show.py --no-mqtt)")
-        self.cfg, self.show, self.commands = settings(cfg), show, queue.Queue()
+        self.cfg, self.commands = settings(cfg), queue.Queue()
+        self.info = {"state": "starting"}
         c = self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                       client_id=self.cfg["client_id"]
                                       or f"py-xmas-show-{os.getpid()}")
         if self.cfg["username"]:
             c.username_pw_set(self.cfg["username"], self.cfg["password"] or None)
         if self.cfg["status_topic"]:        # the broker says so if we vanish
-            c.will_set(self.cfg["status_topic"], self._status("offline"), qos=1, retain=True)
+            c.will_set(self.cfg["status_topic"], self._json({"state": "offline"}),
+                       qos=1, retain=True)
         c.reconnect_delay_set(1, 30)
         c.on_connect, c.on_connect_fail = self._connected, self._failed
         c.on_disconnect, c.on_message = self._disconnected, self._message
         self.where = f"{self.cfg['host']}:{self.cfg['port']}"
         self.up = self.failing = False
+        self.connected = threading.Event()
         c.connect_async(self.cfg["host"], int(self.cfg["port"]), keepalive=30)
         c.loop_start()                      # connects, and reconnects, in a thread
 
-    def _status(self, state):
-        return json.dumps({"state": state, "show": self.show, "pid": os.getpid()})
+    def _json(self, info):
+        return json.dumps({**info, "pid": os.getpid()})
 
     def _connected(self, client, userdata, flags, reason, properties):
         if reason.is_failure:
             self._failed(client, userdata, reason)
             return
         self.up, self.failing = True, False
+        self.connected.set()
         log.info(f"MQTT connected to {self.where}; listening on {self.cfg['topic']}")
         client.subscribe(self.cfg["topic"], qos=1)
-        self.status("running")
+        self.status(self.info)
 
     def _failed(self, client, userdata, reason=None):
         if not self.failing:                # say it once, not every retry
@@ -86,26 +111,49 @@ class Remote:
         self.up = False
 
     def _message(self, client, userdata, msg):
-        text = msg.payload.decode("utf-8", "replace").strip().lower()
+        text = msg.payload.decode("utf-8", "replace").strip()
         if msg.retain:                      # an old command left on the broker
             log.info(f"MQTT ignoring retained {text!r} on {msg.topic}")
             return
         self.commands.put(text)
 
-    def status(self, state, wait=0):
-        """Publish state (retained) to status_topic; wait up to `wait` seconds for it to go."""
+    def status(self, info, wait=0):
+        """Publish info, a dict with at least "state" (retained), to status_topic;
+        wait up to `wait` seconds for it to go. Kept for the next reconnect."""
+        self.info = dict(info)
         if not self.cfg["status_topic"] or not self.up:
             return
-        info = self.client.publish(self.cfg["status_topic"], self._status(state),
+        sent = self.client.publish(self.cfg["status_topic"], self._json(self.info),
                                    qos=1, retain=True)
         if wait:
             try:
-                info.wait_for_publish(wait)
+                sent.wait_for_publish(wait)
             except (RuntimeError, ValueError):
                 pass
 
-    def close(self):
-        self.status("stopped", wait=2)
+    def send(self, key, wait=5):
+        """Publish the before_play or after_stop messages, waiting up to `wait`
+        seconds for the broker (at startup) and for them to go. True if any."""
+        msgs = self.cfg[key]
+        if not msgs:
+            return False
+        if not self.connected.wait(wait):
+            log.warning(f"MQTT {key}: no broker at {self.where}; sending when it's back")
+        sent = []
+        for m in msgs:
+            log.info(f"MQTT {key}: {m['topic']} {m.get('payload', '')}")
+            sent.append(self.client.publish(m["topic"], m.get("payload", ""), qos=1,
+                                            retain=bool(m.get("retain"))))
+        deadline = time.monotonic() + wait
+        for info in sent:
+            try:
+                info.wait_for_publish(max(0.01, deadline - time.monotonic()))
+            except (RuntimeError, ValueError):
+                pass
+        return True
+
+    def close(self, info):
+        self.status(info, wait=2)
         self.up = False                     # no "lost" warning for our own goodbye
         self.client.disconnect()
         self.client.loop_stop()

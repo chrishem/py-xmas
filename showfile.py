@@ -36,14 +36,25 @@ def _effects():
 EFFECTS = _effects()
 
 
-def find(arg):
+def find(arg, names_only=False):
     """A show file named on the command line: a path (relative to the current
-    directory), or a name in shows/ with or without .toml."""
+    directory), or a name in shows/ with or without .toml. names_only: only
+    a name in shows/ (for names arriving over MQTT)."""
+    if names_only:
+        stem = arg.removesuffix(".toml")
+        for path in sorted(SHOWS.glob("*.toml")):
+            if stem.lower() == path.stem.lower():       # MQTT names, any case
+                return path.resolve()
+        raise SystemExit(f"no show {arg!r} in shows/. " + listing())
     path = Path(arg).expanduser()
     for candidate in (path, SHOWS / path, SHOWS / f"{arg}.toml"):
         if candidate.is_file():
             return candidate.resolve()
     raise SystemExit(f"no show file {arg!r}.\n" + listing())
+
+
+def names():
+    return [p.stem for p in sorted(SHOWS.glob("*.toml"))]
 
 
 def listing():

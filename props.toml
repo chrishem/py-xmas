@@ -109,7 +109,7 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 # nulls=[[100, 3]]		# 100 lit, then 3 dark: a gap before the next
 # 				# prop chained on the same port
 
-# MQTT for show.py (Node-RED sends "stop"): broker, username and password go
+# MQTT for show.py (Node-RED sends play/stop/...): broker, username and password go
 # in secrets.toml (gitignored; template secrets.example.toml), never here.
 # Topics may go here if you want them in git; these are the defaults:
 #[mqtt]

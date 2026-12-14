@@ -8,6 +8,7 @@ BRIGHTNESS = 0.33   # default maxbrite for props that don't set one
 
 
 LOCK_FILE = "/tmp/py-xmas.lock"
+_registered = []
 _lock = None
 
 
@@ -35,7 +36,9 @@ def lock():
     f.write(f"{os.path.basename(sys.argv[0]) or 'python'} (PID {os.getpid()})\n")
     f.flush()
     _lock = f                               # keep it open: closing would unlock
-    atexit.register(_unlock)
+    if _unlock not in _registered:          # show.py locks again after each stop
+        atexit.register(_unlock)
+        _registered.append(_unlock)
     for sig in (signal.SIGTERM, signal.SIGHUP):   # kill / closed terminal: exit
         if signal.getsignal(sig) is signal.SIG_DFL:   # normally, so blackout and
             signal.signal(sig, _interrupt)            # _unlock still run
