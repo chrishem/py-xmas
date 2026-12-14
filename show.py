@@ -5,7 +5,8 @@
 ./show.py default --check      check the show file and exit; lights nothing
 ./show.py --check              check every show in shows/
 ./show.py default --no-mqtt    ignore [mqtt] in props.toml / secrets.toml
-./show.py --stopped            start dark; wait for MQTT "play NAME"
+./show.py                      with [mqtt]: start dark, wait for MQTT "play NAME"
+                               (what the systemd service runs)
 
 Ctrl-C, kill or systemctl stop blacks out, frees the sender lock and exits
 (status 0). MQTT commands: play [NAME], stop, next, scene N, status, quit;
@@ -126,7 +127,7 @@ class Player:
 
     # --- MQTT commands ----------------------------------------------------
     def cmd_play(self, arg):
-        """play [NAME]: play shows/NAME.toml from the top (no NAME: the current show)."""
+        """play NAME: play shows/NAME.toml from the top (bare play: the last show again)."""
         self.play(arg or None)
 
     def cmd_stop(self, arg):
@@ -211,19 +212,17 @@ def main():
     ap.add_argument("show", nargs="?", help="show file: a name in shows/ or a path")
     ap.add_argument("--check", action="store_true", help="check the show file, then exit")
     ap.add_argument("--no-mqtt", action="store_true", help="don't connect to MQTT")
-    ap.add_argument("--stopped", action="store_true",
-                    help="start dark and wait for an MQTT play (needs MQTT)")
     args = ap.parse_args()
-    if not args.show and not (args.stopped or args.check):
-        ap.print_usage(sys.stderr)
-        print(showfile.listing(), file=sys.stderr)
-        sys.exit(2)
     logging.basicConfig(format="%(asctime)s %(message)s", datefmt="%H:%M:%S",
                         level=logging.INFO)
     ip, props, virtual = rig.load()
     mqtt = None if args.no_mqtt else mqtt_settings()
-    if args.stopped and mqtt is None:
-        raise SystemExit("--stopped waits for MQTT, but there's no [mqtt] (or --no-mqtt)")
+    if not args.show and not args.check and mqtt is None:
+        ap.print_usage(sys.stderr)
+        print("With no show, show.py waits for MQTT play NAME, but there's no [mqtt]"
+              + (" (--no-mqtt)" if args.no_mqtt else "") + ".\n" + showfile.listing(),
+              file=sys.stderr)
+        sys.exit(2)
     if args.check:
         names = [p.name for p in props + virtual]
         paths = ([showfile.find(args.show)] if args.show
@@ -249,7 +248,8 @@ def main():
         log.info("Playing; Ctrl-C to stop" + (", or MQTT stop/quit" if link else ""))
     else:
         player.report()
-        log.info(f"Waiting for MQTT play NAME on {mqtt['topic']}")
+        log.info(f"Dark; waiting for MQTT: play NAME on {mqtt['topic']} "
+                 f"or {mqtt['topic']}/play")
     next_frame = time.monotonic()
     try:
         while True:

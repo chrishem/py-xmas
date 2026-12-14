@@ -1,4 +1,4 @@
-# The nightly show the systemd service plays (./install-service.sh christmas).
+# The nightly show. Over MQTT: play christmas
 # Things come on in turn at the top of each loop: the tree, then the canes
 # at 2.5 s, then the eaves at 7.273 s (delay keeps a target dark until then).
 # Every kind of entry, explained: shows/example.toml

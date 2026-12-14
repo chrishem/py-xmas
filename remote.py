@@ -58,7 +58,8 @@ def settings(cfg):
 
 class Remote:
     """Connects in the background; commands arrive on .commands as text,
-    stripped. status(info) publishes show.py's state (retained), and again
+    stripped: "play christmas" on topic, or "christmas" on topic/play, both
+    arrive as "play christmas". status(info) publishes show.py's state (retained), and again
     after every reconnect."""
 
     def __init__(self, cfg):
@@ -95,8 +96,9 @@ class Remote:
             return
         self.up, self.failing = True, False
         self.connected.set()
-        log.info(f"MQTT connected to {self.where}; listening on {self.cfg['topic']}")
-        client.subscribe(self.cfg["topic"], qos=1)
+        log.info(f"MQTT connected to {self.where}; listening on {self.cfg['topic']} "
+                 f"and {self.cfg['topic']}/+")
+        client.subscribe([(self.cfg["topic"], 1), (self.cfg["topic"] + "/+", 1)])
         self.status(self.info)
 
     def _failed(self, client, userdata, reason=None):
@@ -111,7 +113,11 @@ class Remote:
         self.up = False
 
     def _message(self, client, userdata, msg):
+        if msg.topic == self.cfg["status_topic"]:   # our own, if topic = "xmas/show"
+            return
         text = msg.payload.decode("utf-8", "replace").strip()
+        if msg.topic != self.cfg["topic"]:  # topic/play with payload NAME
+            text = f"{msg.topic.rsplit('/', 1)[1]} {text}".strip()
         if msg.retain:                      # an old command left on the broker
             log.info(f"MQTT ignoring retained {text!r} on {msg.topic}")
             return
