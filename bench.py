@@ -3,11 +3,11 @@
 
 ./bench.py                       cycle red, green, blue, white
 ./bench.py flood2                same, on the prop named flood2
-./bench.py flood2 red            hold one color (any name in colors.py)
+./bench.py flood2 red            hold one color (any name in core/colors.py)
 ./bench.py flood1 flood2 wheel   color wheel, 10 s per turn
 ./bench.py 'flood*' wheel        patterns work; quote them so the shell leaves them alone
 ./bench.py chase                 walk one white pixel down the string
-./bench.py sparkle               run any effect from effects.py or classic.py
+./bench.py sparkle               run any effect from core/effects.py or core/classic.py
 ./bench.py joy gradfill ltr green white red    gradient fill
 ./bench.py Eaves larson           Larson scanner: 5 full-color pixels, 3-pixel fades, red
 ./bench.py Eaves larson_1_4      ready-made scanners are named larson_CENTER_FADE
@@ -18,8 +18,8 @@
                                  override an effect's settings (see README)
 """
 import inspect, sys
-import classic, effects, rig, tune
-from colors import COLORS as C
+from core import classic, effects, rig, tune
+from core.colors import COLORS as C
 
 CYCLE = [C.RED, C.GREEN, C.BLUE, C.WHITE]   # 2 s each
 EFFECTS = {name: f for module in (effects, classic)

@@ -80,7 +80,7 @@ xLights `.xmodel` files, saved in `models/` as `.xml`. A `.csv` of `index,u,v` a
 
 An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop or group, lit pixels only, with `v` pointing down; an entry can be `None`.
 
-Add effects to `effects.py` or `classic.py`; they are then usable by name in show files.
+Add effects to `core/effects.py` or `core/classic.py`; they are then usable by name in show files.
 
 ### Show files
 
@@ -114,9 +114,9 @@ joy = { effect = "fill_up", seconds = 2, color = "gold" }
 S_Eaves = { effect = "stripes", colors = ["red", "white", "green"] }
 ```
 
-Settings are keyword-only. A setting ending in `color` takes a name from `colors.py` or `[r, g, b]`; one ending in `colors` takes a list of them. A misspelled setting, unknown color or non-number fails when `show.py` starts. In Python the same is `classic.sparkle_flip(count=6)`. On the command line: `./bench.py sparkle_flip:count=6,max_wait=2.5,colors=blue+white`.
+Settings are keyword-only. A setting ending in `color` takes a name from `core/colors.py` or `[r, g, b]`; one ending in `colors` takes a list of them. A misspelled setting, unknown color or non-number fails when `show.py` starts. In Python the same is `classic.sparkle_flip(count=6)`. On the command line: `./bench.py sparkle_flip:count=6,max_wait=2.5,colors=blue+white`.
 
-To make a new effect tunable, decorate it with `@tunable` (from `tune.py`) and put its settings after `*`, numbers first, colors last: `def f(t, points, *, seconds=4, color=C.RED)`. Times are in seconds.
+To make a new effect tunable, decorate it with `@tunable` (from `core/tune.py`) and put its settings after `*`, numbers first, colors last: `def f(t, points, *, seconds=4, color=C.RED)`. Times are in seconds.
 
 | Effect | Settings (defaults) |
 |---|---|
@@ -138,7 +138,7 @@ To make a new effect tunable, decorate it with `@tunable` (from `tune.py`) and p
 
 Sparkle settings: `count` is the most sparkles at once, `max_wait` the longest pause before one starts, `numblinks` the most blinks per sparkle (0..numblinks), `blink` seconds on and then off. `larson` (`centerpix`, `fadepix`, `seconds`, `color`), `gradfill` (`direction`, `colors`, `seconds`, `hold`) and `solid` (`color`) take their settings the same way; `delay` and `freeze` take `seconds` and `fx`, the entry they wrap; `blackout` has none.
 
-Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
+Named colors live in `core/colors.py`: `from core.colors import COLORS as C` (or `from .colors import COLORS as C` inside `core/`), then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
 
 ## MQTT (Node-RED)
 
@@ -233,25 +233,30 @@ Editing a show file needs no restart: MQTT `play NAME` rereads it. A crash resta
 
 ## Brightness and gamma
 
-- `BRIGHTNESS` in `lights.py` is the default `maxbrite` for props that don't set one.
+- `BRIGHTNESS` in `core/lights.py` is the default `maxbrite` for props that don't set one.
 - F48 ports are set to 100% brightness, gamma 1.0, on its Output Settings page. `push_f48.py` keeps those values.
 - Only the two rainbow effects apply gamma (2.6).
 
 ## Other files
 
+Scripts you run are in the top folder (`show.py`, `bench.py`, `demo.py`, `push_f48.py`, `rig.py`, `xmas.sh`, `install-service.sh`); the library they share is `core/`, which you never run directly.
+
 | File | Purpose |
 |---|---|
-| `lights.py` | DDP sender, sender lock, `FPS`, `BRIGHTNESS` (a library; nothing to run) |
-| `colors.py` | Named colors (`COLORS.RED`, `COLORS["red"]`) |
-| `tune.py` | `@tunable`: effect settings overridable from show files |
-| `showfile.py` | Loads and checks show files |
-| `remote.py` | MQTT for `show.py` |
+| `rig.py` | Prints the port / start channel / pixel table to enter on the F48 |
 | `xmas.sh` | `./xmas.sh play NAME`, `./xmas.sh stop`: MQTT commands via `mosquitto_pub`, broker from `secrets.toml` |
 | `install-service.sh` | Installs `show.py` as the systemd service `py-xmas` |
-| `localcfg.py` | Reads `secrets.toml` (gitignored; template `secrets.example.toml`) |
-| `rig.py` | Loads `props.toml` and models |
-| `xmodel2csv.py` | xmodel parser; also a CLI converter |
-| `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |
+| `core/effects.py`, `core/classic.py` | The effects (see "Effects and scenes") |
+| `core/lights.py` | DDP sender, sender lock, `FPS`, `BRIGHTNESS` |
+| `core/colors.py` | Named colors (`COLORS.RED`, `COLORS["red"]`) |
+| `core/tune.py` | `@tunable`: effect settings overridable from show files |
+| `core/showfile.py` | Loads and checks show files |
+| `core/remote.py` | MQTT for `show.py` |
+| `core/localcfg.py` | Reads `secrets.toml` (gitignored; template `secrets.example.toml`) |
+| `core/rig.py` | Loads `props.toml` and models |
+| `core/xmodel2csv.py` | xmodel parser; also `python3 -m core.xmodel2csv models/joy.xml` |
+| `tools/xmodel_viewer.py` | Draws a model's grid with pixel numbers (`./tools/xmodel_viewer.py models/joy.xml`) |
+| `docs/` | `ddp-spec.html` (saved copy of the DDP spec) and `ddp-notes.md` (how `core/lights.py` uses it) |
 
 ## Version 2
 

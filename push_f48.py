@@ -10,7 +10,7 @@ HTTP requests follow xLights' Falcon.cpp.
 import re, sys, time, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-import rig
+from core import rig
 
 F48V3, DDP_MODE, PORTS, TOTAL = 7, 64, 48, 1024
 BACKUPS = Path(__file__).resolve().parent / "backups"

@@ -1,6 +1,6 @@
 """Named colors, in one place. Every script takes its colors from here.
 
-    from colors import COLORS as C     # the scripts use the short name C
+    from core.colors import COLORS as C    # the scripts use the short name C
     C.RED                   -> (1, 0, 0)
     C["red"]                -> the same; names are case-insensitive
     "orange" in C           -> True

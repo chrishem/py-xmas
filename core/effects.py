@@ -1,8 +1,8 @@
 """Effects: (time, points) -> one (r, g, b) per point. Add new ones here."""
 import colorsys
 from typing import Literal
-from colors import COLORS as C
-from tune import tunable, rgb, rgbs
+from .colors import COLORS as C
+from .tune import tunable, rgb, rgbs
 
 
 @tunable

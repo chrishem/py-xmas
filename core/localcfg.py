@@ -12,7 +12,7 @@ props.toml so they can't slip back into git.
 import os, tomllib
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # the repo root
 PRIVATE = {"username", "password", "token", "api_key"}  # never in props.toml
 
 
