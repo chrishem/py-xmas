@@ -1,6 +1,8 @@
 """MQTT for show.py: commands in (e.g. "stop" from Node-RED), status out.
 
-Settings are the [mqtt] table in props.toml; leave it out to run without MQTT.
+Settings are the [mqtt] table: broker and credentials in secrets.toml
+(gitignored), optionally topics in props.toml; leave it out of both to run
+without MQTT.
 The connection runs in a background thread and keeps retrying, so the show
 plays on whether or not the broker is up. Needs paho-mqtt (pip install paho-mqtt).
 """
@@ -8,22 +10,29 @@ import json, logging, os, queue
 
 log = logging.getLogger("mqtt")
 
+# The keys [mqtt] accepts, and what a key you leave out means. Not settings:
+# don't edit these. Your values go in secrets.toml's [mqtt] (gitignored).
+# host has no default: it must be in secrets.toml.
 DEFAULTS = {
-    "host": "localhost",
+    "host": None,
     "port": 1883,
+    # "" = the broker takes anonymous clients
     "username": "",
     "password": "",
+    "client_id": "",                    # "" = py-xmas-show-<pid>
     "topic": "xmas/show/command",       # commands to show.py
     "status_topic": "xmas/show/status", # show.py's state, retained; "" for none
 }
 
 
 def settings(cfg):
-    """props.toml's [mqtt] table, checked, with defaults filled in."""
+    """The merged [mqtt] table, checked, with defaults filled in."""
     unknown = set(cfg) - set(DEFAULTS)
     if unknown:
-        raise SystemExit(f"props.toml [mqtt]: unknown {', '.join(sorted(unknown))}; "
+        raise SystemExit(f"[mqtt]: unknown {', '.join(sorted(unknown))}; "
                          f"settings are: {', '.join(DEFAULTS)}")
+    if not cfg.get("host"):
+        raise SystemExit("[mqtt]: no host; set it in secrets.toml (see secrets.example.toml)")
     return {**DEFAULTS, **cfg}
 
 
@@ -35,11 +44,12 @@ class Remote:
         try:
             import paho.mqtt.client as mqtt
         except ImportError:
-            raise SystemExit("props.toml has [mqtt] but paho-mqtt isn't installed: "
+            raise SystemExit("[mqtt] is set but paho-mqtt isn't installed: "
                              "pip install paho-mqtt (or run show.py --no-mqtt)")
         self.cfg, self.show, self.commands = settings(cfg), show, queue.Queue()
         c = self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
-                                      client_id=f"py-xmas-show-{os.getpid()}")
+                                      client_id=self.cfg["client_id"]
+                                      or f"py-xmas-show-{os.getpid()}")
         if self.cfg["username"]:
             c.username_pw_set(self.cfg["username"], self.cfg["password"] or None)
         if self.cfg["status_topic"]:        # the broker says so if we vanish

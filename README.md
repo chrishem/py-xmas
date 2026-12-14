@@ -138,17 +138,24 @@ Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED`
 
 ## MQTT (Node-RED)
 
-`show.py` listens for commands on MQTT when `props.toml` has an `[mqtt]` table (leave it out, or run `--no-mqtt`, for none):
+`show.py` listens for commands on MQTT when there is an `[mqtt]` table (leave it out, or run `--no-mqtt`, for none). The broker and any credentials go in `secrets.toml`, which is gitignored:
+
+```sh
+cp secrets.example.toml secrets.toml && chmod 600 secrets.toml   # then edit it
+```
 
 ```toml
 [mqtt]
 host = "localhost"                 # the broker
 port = 1883
-# username = "xmas"                # if the broker wants one
-# password = "..."
-topic = "xmas/show/command"        # commands to show.py
-status_topic = "xmas/show/status"  # show.py's state, retained; "" for none
+username = "xmas"                  # if the broker wants one; "" for none
+password = "..."
+# client_id = "py-xmas"              # MQTT client ID; default py-xmas-show-<pid>
+# topic = "xmas/show/command"        # commands to show.py (default)
+# status_topic = "xmas/show/status"  # show.py's state, retained; "" for none
 ```
+
+`[mqtt]` may also appear in `props.toml` for the shareable keys (topics); `secrets.toml` wins key by key, and `username`/`password` in `props.toml` are refused. `XMAS_SECRETS=/path/to/file` reads another file instead of `./secrets.toml` (for a systemd service, say).
 
 Commands are plain text, any case. `stop` blacks out, frees the sender lock and exits with status 0 within a frame, so Node-RED can then start another `show.py` with a different show. Unknown commands are logged and ignored, and so is a retained message (an old command left on the broker). Status messages are JSON, retained: `{"state": "running", "show": "default", "pid": 1234}`, then `"stopped"` once the lock is free (`"offline"` if the process dies without saying). To switch shows from Node-RED: publish `stop`, wait for `"stopped"` (or the exec node's exit), then run `show.py other`.
 
@@ -169,6 +176,7 @@ If the broker is down at startup or drops later, the show plays on and `show.py`
 | `tune.py` | `@tunable`: effect settings overridable from show files |
 | `showfile.py` | Loads and checks show files |
 | `remote.py` | MQTT for `show.py` |
+| `localcfg.py` | Reads `secrets.toml` (gitignored; template `secrets.example.toml`) |
 | `rig.py` | Loads `props.toml` and models |
 | `xmodel2csv.py` | xmodel parser; also a CLI converter |
 | `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |
