@@ -3,13 +3,13 @@
 
 ./show.py default              play shows/default.toml (a name in shows/, or a path)
 ./show.py default --check      check the show file and exit; lights nothing
-./show.py default --no-mqtt    ignore the [mqtt] table in props.toml
+./show.py default --no-mqtt    ignore [mqtt] in props.toml / secrets.toml
 
 Ctrl-C, kill, or "stop" on the MQTT command topic blacks out, frees the
 sender lock and exits (status 0). Show files: see shows/example.toml.
 """
 import argparse, logging, queue, sys, time, tomllib
-import lights, remote, rig, showfile
+import lights, localcfg, remote, rig, showfile
 
 log = logging.getLogger("show")
 
@@ -52,9 +52,9 @@ def render(props, virtual, scene, t):
 
 
 def mqtt_settings():
-    """props.toml's [mqtt] table, checked, or None if it has none."""
+    """[mqtt] from props.toml merged with secrets.toml, checked; None if neither has it."""
     with open(rig.HERE / "props.toml", "rb") as f:
-        cfg = tomllib.load(f).get("mqtt")
+        cfg = localcfg.table("mqtt", tomllib.load(f).get("mqtt"))
     return None if cfg is None else remote.settings(cfg)
 
 
