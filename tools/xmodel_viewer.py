@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Draw an xLights model's grid: every cell, with pixel numbers where pixels sit.
 
-./xmodel_viewer.py models/coro_cane.xml              write coro_cane.svg and open it
-                                                     (ImageMagick display, if DISPLAY is set)
-./xmodel_viewer.py models/coro_cane.xml --text       print a text grid instead
-./xmodel_viewer.py models/joy.xml -o joy.svg --cell 18 --no-path --no-show
-./xmodel_viewer.py models/joy.xml --csv > joy_pixels.csv     index,node,row,col,u,v
+./tools/xmodel_viewer.py models/coro_cane.xml              write coro_cane.svg and open it
+                                                           (ImageMagick display, if DISPLAY is set)
+./tools/xmodel_viewer.py models/coro_cane.xml --text       print a text grid instead
+./tools/xmodel_viewer.py models/joy.xml -o joy.svg --cell 18 --no-path --no-show
+./tools/xmodel_viewer.py models/joy.xml --csv > joy_pixels.csv     index,node,row,col,u,v
 
-./xmodel_viewer.py models/coro_cane.xml --browser    open it in a web browser instead
+./tools/xmodel_viewer.py models/coro_cane.xml --browser    open it in a web browser instead
 
 Numbers are wiring order, 1 = first pixel after the controller; the gray line
 joins consecutive pixels. In a browser, hovering a pixel enlarges it and shows
@@ -16,6 +16,7 @@ draws a still image, so none of that works there."""
 import argparse, os, webbrowser, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # the repo root
 from xmodel2csv import convert, nodes
 
 

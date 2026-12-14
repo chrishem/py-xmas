@@ -251,7 +251,7 @@ Editing a show file needs no restart: MQTT `play NAME` rereads it. A crash resta
 | `localcfg.py` | Reads `secrets.toml` (gitignored; template `secrets.example.toml`) |
 | `rig.py` | Loads `props.toml` and models |
 | `xmodel2csv.py` | xmodel parser; also a CLI converter |
-| `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |
+| `tools/xmodel_viewer.py` | Draws a model's grid with pixel numbers (`./tools/xmodel_viewer.py models/joy.xml`) |
 | `docs/` | `ddp-spec.html` (saved copy of the DDP spec) and `ddp-notes.md` (how `lights.py` uses it) |
 
 ## Version 2
