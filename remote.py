@@ -20,8 +20,8 @@ DEFAULTS = {
     "username": "",
     "password": "",
     "client_id": "",                    # "" = py-xmas-show-<pid>
-    "topic": "xmas/show/command",       # commands to show.py
-    "status_topic": "xmas/show/status", # show.py's state, retained; "" for none
+    "topic": "cmnd/xmas/show",       # commands to show.py
+    "status_topic": "stat/xmas/show", # show.py's state, retained; "" for none
     # Sent before a show lights (from dark) and after it goes dark, e.g. to
     # switch the XMAS outlets: [{topic = "...", payload = "ON"}, ...]
     "before_play": [],
@@ -113,7 +113,7 @@ class Remote:
         self.up = False
 
     def _message(self, client, userdata, msg):
-        if msg.topic == self.cfg["status_topic"]:   # our own, if topic = "xmas/show"
+        if msg.topic == self.cfg["status_topic"]:   # our own, if it sits under topic
             return
         text = msg.payload.decode("utf-8", "replace").strip()
         if msg.topic != self.cfg["topic"]:  # topic/play with payload NAME

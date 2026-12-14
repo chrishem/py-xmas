@@ -113,5 +113,5 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 # in secrets.toml (gitignored; template secrets.example.toml), never here.
 # Topics may go here if you want them in git; these are the defaults:
 #[mqtt]
-#topic = "xmas/show/command"
-#status_topic = "xmas/show/status"
+#topic = "cmnd/xmas/show"
+#status_topic = "stat/xmas/show"
