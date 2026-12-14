@@ -1,43 +1,39 @@
 #!/usr/bin/env python3
-"""Play scenes on the props defined in props.toml."""
-import time
-import effects, lights, rig, classic
-from colors import COLORS as C
+"""Play a show file's scenes on the props in props.toml.
 
-# (seconds, {prop, group or "prop/sub" name, or "*" for everything else: effect})
-# An effect can also be a plain color, which holds steady: "white", C.WHITE or
-# (1, 0.5, 0). Example, rainbow outside and white inside one cane:
-#   (60, {"N_Cane/Outside": effects.rainbow, "N_Cane/Inside": C.WHITE}),
-SHOW = [
-    (300, {
-        "InsideTree":       classic.sparkle_rainbow,
-        "Eaves":            classic.sparkle_flip,
-        "N_Cane":           effects.gradfill("up", ["red", "white", "green"]),
-        "S_Cane":           effects.gradfill("up", ["red", "white", "green"]),
-        "N_FHB":            C.RED,
-        "S_FHB":            C.GREEN,
-    }),
-    (60, {
-        "InsideTree":       classic.sparkle_flip,
-        "Eaves":            effects.larson(seconds=10),
-        "N_Cane/Outside":   classic.red_green_flip,
-        "N_Cane/Inside":    classic.confetti,
-        "S_Cane/Outside":   classic.red_green_flip,
-        "S_Cane/Inside":    classic.confetti,
-        "N_FHB":            C.RED,
-        "S_FHB":            C.GREEN,
-    }),
+./show.py default              play shows/default.toml (a name in shows/, or a path)
+./show.py default --check      check the show file and exit; lights nothing
+./show.py default --no-mqtt    ignore the [mqtt] table in props.toml
 
-    (10, {"InsideTree": effects.stripes}),   # stripes
-    (10, {"InsideTree": effects.rainbow}),   # rainbow
-    (10, {"InsideTree": classic.wipe_inward}),   # wipe_inward
-    (10, {"InsideTree": classic.sparkle_rainbow}),   # sparkle_rainbow
-    (10, {"InsideTree": classic.holiday_colors}),   # holiday_colors
-    (10, {"InsideTree": classic.random_fade}),   # random_fade
-    (10, {"InsideTree": classic.sparkle_flip}),   # sparkle_flip
-    (10, {"InsideTree": effects.gradfill("up", ["red", "white"])}),   # gradfill up red,white
+Ctrl-C, kill, or "stop" on the MQTT command topic blacks out, frees the
+sender lock and exits (status 0). Show files: see shows/example.toml.
+"""
+import argparse, logging, queue, sys, time, tomllib
+import lights, remote, rig, showfile
 
-]
+log = logging.getLogger("show")
+
+
+class Stop(Exception):
+    pass
+
+
+def stop(arg):
+    raise Stop
+
+
+# MQTT commands: the first word of the message -> handler(rest of the message).
+# Add more here, e.g. "scene": a function that jumps to scene int(arg).
+COMMANDS = {"stop": stop}
+
+
+def handle(text):
+    word, _, rest = text.partition(" ")
+    if word not in COMMANDS:
+        log.info(f"MQTT: ignoring unknown command {text!r} (known: {', '.join(COMMANDS)})")
+        return
+    log.info(f"MQTT: {text}")
+    COMMANDS[word](rest.strip())
 
 
 def render(props, virtual, scene, t):
@@ -55,30 +51,66 @@ def render(props, virtual, scene, t):
     return bytes(buf)
 
 
+def mqtt_settings():
+    """props.toml's [mqtt] table, checked, or None if it has none."""
+    with open(rig.HERE / "props.toml", "rb") as f:
+        cfg = tomllib.load(f).get("mqtt")
+    return None if cfg is None else remote.settings(cfg)
+
+
 def main():
+    ap = argparse.ArgumentParser(
+        description=__doc__.split("\n\n")[0],
+        epilog=__doc__.split("\n\n", 1)[1],
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("show", nargs="?", help="show file: a name in shows/ or a path")
+    ap.add_argument("--check", action="store_true", help="check the show file, then exit")
+    ap.add_argument("--no-mqtt", action="store_true", help="don't connect to MQTT")
+    args = ap.parse_args()
+    if not args.show:
+        ap.print_usage(sys.stderr)
+        print(showfile.listing(), file=sys.stderr)
+        sys.exit(2)
+    logging.basicConfig(format="%(asctime)s %(message)s", datefmt="%H:%M:%S",
+                        level=logging.INFO)
+    path = showfile.find(args.show)
     ip, props, virtual = rig.load()
-    names = {p.name for p in props + virtual} | {"*"}
-    for _, scene in SHOW:
-        if set(scene) - names:
-            raise SystemExit(f"SHOW names unknown props: {set(scene) - names}")
-        for name, effect in scene.items():      # a bare color: hold it steady
-            if not callable(effect):
-                scene[name] = effects.solid(effect)
-    out, t0 = lights.DDP(ip), time.monotonic()
-    next_frame = t0
+    show = showfile.load(path, [p.name for p in props + virtual])
+    mqtt = None if args.no_mqtt else mqtt_settings()
+    if args.check:
+        print(f"{path.name}: {len(show)} scenes, {sum(s for s, _ in show):g} s per loop, OK"
+              + ("" if mqtt is None else f"; MQTT {mqtt['host']} {mqtt['topic']}"))
+        return
+
+    out = lights.DDP(ip)                    # the sender lock: exits if another has it
+    link = mqtt and remote.Remote(mqtt, path.stem)
+    log.info(f"Playing {path} ({len(show)} scenes); Ctrl-C to stop")
+    next_frame = time.monotonic()
     try:
         while True:
-            for seconds, scene in SHOW:
+            for seconds, scene in show:
                 start = time.monotonic()
                 end = start + seconds
                 while time.monotonic() < end:
+                    while link:
+                        try:
+                            handle(link.commands.get_nowait())
+                        except queue.Empty:
+                            break
                     out.send(render(props, virtual, scene, time.monotonic() - start))
                     next_frame = max(next_frame + 1 / lights.FPS, time.monotonic())
                     time.sleep(max(0, next_frame - time.monotonic()))
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, Stop):
         pass
     finally:
-        out.send(render(props, virtual, {}, 0))   # blackout
+        blank = render(props, virtual, {}, 0)
+        for _ in range(3):                  # blackout; repeated in case a packet drops
+            out.send(blank)
+            time.sleep(0.05)
+        lights.unlock()                     # the next show can start now
+        if link:
+            link.close()                    # status: stopped
+        log.info("Stopped")
 
 
 if __name__ == "__main__":

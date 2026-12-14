@@ -1,4 +1,4 @@
-"""Effects whose settings show.py can override.
+"""Effects whose settings show files (and bench.py) can override.
 
     @tunable
     def sparkle_flip(t, points, *, count=2, max_wait=5, color=C.WHITE): ...

@@ -1,0 +1,61 @@
+# Every kind of show-file entry. Try it: ./show.py example --check
+#
+# A show is a list of [[scene]] tables, played in order and then from the top
+# again. Each scene has `seconds` (how long it runs) and one line per target:
+#
+#     target = what it shows
+#
+# A target is a prop, group or sub from props.toml ("prop/sub" needs quotes,
+# as does "*"), or "*" for every prop the scene doesn't name. Unnamed props
+# stay dark. A sub is drawn over its prop; "*" never covers a named group's
+# members. Effects restart at the start of each scene.
+#
+# What it shows is one of:
+#   "rainbow"                         an effect, with its default settings
+#   "classic.sparkle_flip"            the same, naming the module (optional)
+#   { effect = "rainbow", wheels = 2 } an effect with some settings changed
+#   "white"                           a color from colors.py, held steady
+#   [1, 0.5, 0]                       an (r, g, b) color, each 0..1
+#
+# Effects and their settings: README, "Effect settings"; ./bench.py lists them.
+# A setting ending in `color` takes a color name or [r, g, b]; one ending in
+# `colors` takes a list of them. Any mistake (unknown target, effect, setting
+# or color) stops show.py before anything lights, naming the scene and target.
+
+[[scene]]
+seconds = 60
+"*" = "rainbow"                                   # everything not named below
+InsideTree = "white"                              # a color
+N_FHB = [1, 0.5, 0]                               # (r, g, b)
+"N_Cane/Outside" = "classic.red_green_flip"       # a sub; module name optional
+"N_Cane/Inside" = "warm_white"
+
+[[scene]]
+seconds = 60
+InsideTree = { effect = "sparkle_flip", count = 6, max_wait = 2 }
+Eaves = { effect = "stripes", colors = ["red", "white", "green"], speed = 0.3 }
+N_Cane = { effect = "fill_up", seconds = 2, color = "gold" }
+S_Cane = { effect = "fill_up", seconds = 2, color = [1, 0.8, 0] }
+
+# Builders: effects that need settings of their own.
+[[scene]]
+seconds = 30
+N_Eaves = { effect = "larson", centerpix = 1, fadepix = 4 }   # red scanner
+S_Eaves = "larson_3_4"                                        # a ready-made one
+InsideTree = { effect = "gradfill", direction = "ltr", colors = ["red", "white", "green"], seconds = 4, hold = 1 }
+N_FHB = { effect = "solid", color = "blue" }                  # same as "blue"
+
+# delay and freeze wrap another entry, given as fx (any form above).
+[[scene]]
+seconds = 30
+InsideTree = { effect = "delay", seconds = 5, fx = "rainbow" }   # dark 5 s, then rainbow
+Eaves = { effect = "freeze", seconds = 3, fx = { effect = "fill_ltr", color = "green" } }
+
+# A longer table can be written out like this instead (same meaning):
+[[scene]]
+seconds = 20
+"*" = "blackout"
+[scene.InsideTree]
+effect = "theater_chase"
+spacing = 4
+colors = ["dim_red", "dim_white"]

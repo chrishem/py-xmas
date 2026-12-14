@@ -1,6 +1,6 @@
 # py-xmas
 
-Holiday pixel shows in Python: effects render to a frame, sent over DDP to a Falcon F48 (original v3, firmware 2.59). No sequencer. Needs Python 3.11+, standard library only.
+Holiday pixel shows in Python: effects render to a frame, sent over DDP to a Falcon F48 (original v3, firmware 2.59). No sequencer. Needs Python 3.11+. The standard library covers everything except MQTT, which needs `paho-mqtt` (`pip install -r requirements.txt`).
 
 ## Usage
 
@@ -8,7 +8,8 @@ Holiday pixel shows in Python: effects render to a frame, sent over DDP to a Fal
 python3 rig.py              # show port / start channel / pixel table
 python3 push_f48.py         # dry run, changes nothing
 python3 push_f48.py --push  # back up to backups/, configure F48, verify
-python3 show.py             # run the show; Ctrl-C blacks out
+python3 show.py default     # play shows/default.toml; Ctrl-C blacks out
+python3 show.py default --check   # check a show file without lighting anything
 python3 bench.py [red|green|blue|white|chase]   # test InsideTree only (the default prop; rig.DEFAULT_PROP)
 python3 bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip   # a mode per prop/sub
 python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
@@ -75,32 +76,41 @@ xLights `.xmodel` files, saved in `models/` as `.xml`. A `.csv` of `index,u,v` a
 
 An effect is `f(t, points) -> [(r, g, b), ...]`, one per point, values 0..1. `points` are `(u, v)` in wiring order, per prop or group, lit pixels only, with `v` pointing down; an entry can be `None`.
 
-Add effects to `effects.py`, then list scenes in `show.py`:
+Add effects to `effects.py` or `classic.py`; they are then usable by name in show files.
 
-```python
-SHOW = [
-    (20, {"*": effects.stripes}),                        # (seconds, {prop or "*": effect})
-    (10, {"joy": effects.fill, "*": effects.rainbow}),
-    (60, {"N_Cane/Outside": effects.rainbow, "N_Cane/Inside": C.WHITE}),
-]
+### Show files
+
+`show.py` is only the player: the scenes live in a show file in `shows/`, run as `./show.py NAME` (a name in `shows/`, with or without `.toml`) or `./show.py path/to/file.toml` (relative to the current directory). With no argument it lists the shows. `shows/default.toml` is the show that used to be `SHOW` in `show.py`; `shows/example.toml` explains every kind of entry.
+
+A show file is TOML, like `props.toml`: a list of `[[scene]]` tables, each with `seconds` and one line per prop, group or sub (`"prop/sub"` and `"*"` in quotes; `"*"` is every prop not named):
+
+```toml
+[[scene]]
+seconds = 60
+"*" = "rainbow"                                          # an effect, its defaults
+InsideTree = { effect = "sparkle_flip", count = 6 }      # an effect with settings
+"N_Cane/Inside" = "white"                                # a color, held steady
+N_FHB = [1, 0.5, 0]                                      # (r, g, b)
+Eaves = { effect = "larson", centerpix = 1, fadepix = 4 }
+S_Cane = { effect = "gradfill", direction = "up", colors = ["red", "white", "green"] }
 ```
 
-A plain color in place of an effect holds steady: `C.WHITE`, `"white"` or `(1, 0.5, 0)`. In code, `effects.solid(C.WHITE)` builds the same effect.
+Scenes play in order, then repeat. An unknown prop, effect, setting or color fails at startup with the scene and line it's in, before anything lights; `--check` does just that check. `demo.py` prints its favorites as `[[scene]]` tables to paste in.
 
 Available: `stripes`, `fill`, `solid(color)`, `gradfill(...)`, `color_wipe`, `theater_chase`, `rainbow`, `theater_chase_rainbow`, `larson(centerpix=5, fadepix=3, seconds=2, color="red")` (Larson/Knight Rider scanner: `centerpix` full-color pixels, `fadepix` fading to black on each side, bouncing when the center's midpoint sits on the end pixel; e.g. `{"S_Eaves": effects.larson(1, 4)}` or `effects.larson(3, 4, 1.5, "blue")`; ready-made `larson_5_3` (the defaults), `larson_1_4`, `larson_3_4`, `larson_1_8`).
 
 ### Effect settings
 
-Most effects have settings you can override from `show.py`. Name the effect bare for its defaults, or call it with keywords to change some:
+Most effects have settings you can override in a show file. Name the effect for its defaults, or give a table to change some:
 
-```python
-(60, {"InsideTree": classic.sparkle_flip}),                          # defaults
-(60, {"InsideTree": classic.sparkle_flip(count=6, max_wait=2)}),     # 6 sparkles, shorter waits
-(60, {"joy": effects.fill_up(seconds=2, color="gold")}),
-(60, {"S_Eaves": effects.stripes(colors=["red", "white", "green"])}),
+```toml
+InsideTree = "sparkle_flip"                                       # defaults
+InsideTree = { effect = "sparkle_flip", count = 6, max_wait = 2 } # 6 sparkles, shorter waits
+joy = { effect = "fill_up", seconds = 2, color = "gold" }
+S_Eaves = { effect = "stripes", colors = ["red", "white", "green"] }
 ```
 
-Settings are keyword-only. A setting ending in `color` takes a name from `colors.py` or `(r, g, b)`; one ending in `colors` takes a list of them. A misspelled setting, unknown color or non-number fails when `show.py` starts. On the command line: `./bench.py sparkle_flip:count=6,max_wait=2.5,colors=blue+white`.
+Settings are keyword-only. A setting ending in `color` takes a name from `colors.py` or `[r, g, b]`; one ending in `colors` takes a list of them. A misspelled setting, unknown color or non-number fails when `show.py` starts. In Python the same is `classic.sparkle_flip(count=6)`. On the command line: `./bench.py sparkle_flip:count=6,max_wait=2.5,colors=blue+white`.
 
 To make a new effect tunable, decorate it with `@tunable` (from `tune.py`) and put its settings after `*`, numbers first, colors last: `def f(t, points, *, seconds=4, color=C.RED)`. Times are in seconds.
 
@@ -122,9 +132,27 @@ To make a new effect tunable, decorate it with `@tunable` (from `tune.py`) and p
 | `classic.red_green_flip` | `interval=0.025`, `colors=["red", "green"]` |
 | `classic.sparkle_flip` | `count=2`, `max_wait=5`, `numblinks=4`, `blink=0.05`, `interval=0.025`, `colors=["red", "green"]`, `sparkle_color="white"` |
 
-Sparkle settings: `count` is the most sparkles at once, `max_wait` the longest pause before one starts, `numblinks` the most blinks per sparkle (0..numblinks), `blink` seconds on and then off. `larson`, `gradfill`, `solid`, `delay` and `freeze` already take their settings as arguments; `blackout` has none.
+Sparkle settings: `count` is the most sparkles at once, `max_wait` the longest pause before one starts, `numblinks` the most blinks per sparkle (0..numblinks), `blink` seconds on and then off. `larson` (`centerpix`, `fadepix`, `seconds`, `color`), `gradfill` (`direction`, `colors`, `seconds`, `hold`) and `solid` (`color`) take their settings the same way; `delay` and `freeze` take `seconds` and `fx`, the entry they wrap; `blackout` has none.
 
 Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED` in code, or the name `"red"` where a string is handy (gradfill, `bench.py`). Add a color there and it works everywhere.
+
+## MQTT (Node-RED)
+
+`show.py` listens for commands on MQTT when `props.toml` has an `[mqtt]` table (leave it out, or run `--no-mqtt`, for none):
+
+```toml
+[mqtt]
+host = "localhost"                 # the broker
+port = 1883
+# username = "xmas"                # if the broker wants one
+# password = "..."
+topic = "xmas/show/command"        # commands to show.py
+status_topic = "xmas/show/status"  # show.py's state, retained; "" for none
+```
+
+Commands are plain text, any case. `stop` blacks out, frees the sender lock and exits with status 0 within a frame, so Node-RED can then start another `show.py` with a different show. Unknown commands are logged and ignored, and so is a retained message (an old command left on the broker). Status messages are JSON, retained: `{"state": "running", "show": "default", "pid": 1234}`, then `"stopped"` once the lock is free (`"offline"` if the process dies without saying). To switch shows from Node-RED: publish `stop`, wait for `"stopped"` (or the exec node's exit), then run `show.py other`.
+
+If the broker is down at startup or drops later, the show plays on and `show.py` retries in the background (every 1 to 30 s), logging the outage once. New commands go in `COMMANDS` in `show.py`.
 
 ## Brightness and gamma
 
@@ -138,7 +166,9 @@ Named colors live in `colors.py`: `from colors import COLORS as C`, then `C.RED`
 |---|---|
 | `lights.py` | DDP sender, sender lock, `FPS`, `BRIGHTNESS` (a library; nothing to run) |
 | `colors.py` | Named colors (`COLORS.RED`, `COLORS["red"]`) |
-| `tune.py` | `@tunable`: effect settings overridable from `show.py` |
+| `tune.py` | `@tunable`: effect settings overridable from show files |
+| `showfile.py` | Loads and checks show files |
+| `remote.py` | MQTT for `show.py` |
 | `rig.py` | Loads `props.toml` and models |
 | `xmodel2csv.py` | xmodel parser; also a CLI converter |
 | `mm_f48.py` | MariMapper camera-mapping backend (untested on hardware) |

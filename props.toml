@@ -108,3 +108,12 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 # pixels=100
 # nulls=[[100, 3]]		# 100 lit, then 3 dark: a gap before the next
 # 				# prop chained on the same port
+
+# MQTT for show.py (Node-RED sends "stop"). Uncomment to use; see README.
+#[mqtt]
+#host = "localhost"
+#port = 1883
+#username = ""
+#password = ""
+#topic = "xmas/show/command"
+#status_topic = "xmas/show/status"
