@@ -88,8 +88,8 @@ reverse=["N_Eaves"]			# both eaves run middle-out
 # Models with <subModel> entries (cane50.xml, chromastocking.xml) get theirs
 # automatically, e.g. "Stocking/Red Sock"; subs here add to or replace them.
 # coro_cane.xml is two loops, each up the shaft, round the hook and back down;
-# the second loop is the outer one (check by eye):
-# subs={Inside="1-66", Outside="67-132"}
+# the first loop is the outer one (checked on video, 2026-12-14):
+# subs={Outside="1-66", Inside="67-132"}
 
 # --- Null pixel examples ---
 # [[prop.null]] right after a [[prop]] puts count dark pixels after that
