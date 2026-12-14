@@ -150,6 +150,7 @@ host = "localhost"                 # the broker
 port = 1883
 username = "xmas"                  # if the broker wants one; "" for none
 password = "..."
+# client_id = "py-xmas"              # MQTT client ID; default py-xmas-show-<pid>
 # topic = "xmas/show/command"        # commands to show.py (default)
 # status_topic = "xmas/show/status"  # show.py's state, retained; "" for none
 ```

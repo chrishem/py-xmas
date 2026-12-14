@@ -15,6 +15,7 @@ DEFAULTS = {
     "port": 1883,
     "username": "",
     "password": "",
+    "client_id": "",                    # "" = py-xmas-show-<pid>
     "topic": "xmas/show/command",       # commands to show.py
     "status_topic": "xmas/show/status", # show.py's state, retained; "" for none
 }
@@ -41,7 +42,8 @@ class Remote:
                              "pip install paho-mqtt (or run show.py --no-mqtt)")
         self.cfg, self.show, self.commands = settings(cfg), show, queue.Queue()
         c = self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
-                                      client_id=f"py-xmas-show-{os.getpid()}")
+                                      client_id=self.cfg["client_id"]
+                                      or f"py-xmas-show-{os.getpid()}")
         if self.cfg["username"]:
             c.username_pw_set(self.cfg["username"], self.cfg["password"] or None)
         if self.cfg["status_topic"]:        # the broker says so if we vanish
