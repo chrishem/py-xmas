@@ -10,6 +10,10 @@ python3 push_f48.py         # dry run, changes nothing
 python3 push_f48.py --push  # back up to backups/, configure F48, verify
 python3 show.py default     # play shows/default.toml; Ctrl-C blacks out
 python3 show.py default --check   # check a show file without lighting anything
+python3 show.py --check     # check every show in shows/
+python3 show.py             # with [mqtt]: dark, waits for MQTT "play NAME"
+./install-service.sh        # run that as a systemd service (see "Running as a service")
+./xmas.sh play christmas    # send it a command (stop, next, ...) via mosquitto_pub
 python3 bench.py [red|green|blue|white|chase]   # test InsideTree only (the default prop; rig.DEFAULT_PROP)
 python3 bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip   # a mode per prop/sub
 python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
@@ -80,7 +84,7 @@ Add effects to `effects.py` or `classic.py`; they are then usable by name in sho
 
 ### Show files
 
-`show.py` is only the player: the scenes live in a show file in `shows/`, run as `./show.py NAME` (a name in `shows/`, with or without `.toml`) or `./show.py path/to/file.toml` (relative to the current directory). With no argument it lists the shows. `shows/default.toml` is the show that used to be `SHOW` in `show.py`; `shows/example.toml` explains every kind of entry.
+`show.py` is only the player: the scenes live in a show file in `shows/`, run as `./show.py NAME` (a name in `shows/`, with or without `.toml`) or `./show.py path/to/file.toml` (relative to the current directory). With no argument it lists the shows. `shows/default.toml` is the show that used to be `SHOW` in `show.py`; `shows/example.toml` explains every kind of entry. `shows/christmas.toml` is the nightly show for the service: tree first, canes at 2.5 s, eaves at 7.273 s (using `delay`).
 
 A show file is TOML, like `props.toml`: a list of `[[scene]]` tables, each with `seconds` and one line per prop, group or sub (`"prop/sub"` and `"*"` in quotes; `"*"` is every prop not named):
 
@@ -151,15 +155,81 @@ port = 1883
 username = "xmas"                  # if the broker wants one; "" for none
 password = "..."
 # client_id = "py-xmas"              # MQTT client ID; default py-xmas-show-<pid>
-# topic = "xmas/show/command"        # commands to show.py (default)
-# status_topic = "xmas/show/status"  # show.py's state, retained; "" for none
+# topic = "cmnd/xmas/show"        # commands to show.py (default)
+# status_topic = "stat/xmas/show"  # show.py's state, retained; "" for none
+# before_play / after_stop / power_wait: see "Switching the XMAS outlets"
 ```
 
 `[mqtt]` may also appear in `props.toml` for the shareable keys (topics); `secrets.toml` wins key by key, and `username`/`password` in `props.toml` are refused. `XMAS_SECRETS=/path/to/file` reads another file instead of `./secrets.toml` (for a systemd service, say).
 
-Commands are plain text, any case. `stop` blacks out, frees the sender lock and exits with status 0 within a frame, so Node-RED can then start another `show.py` with a different show. Unknown commands are logged and ignored, and so is a retained message (an old command left on the broker). Status messages are JSON, retained: `{"state": "running", "show": "default", "pid": 1234}`, then `"stopped"` once the lock is free (`"offline"` if the process dies without saying). To switch shows from Node-RED: publish `stop`, wait for `"stopped"` (or the exec node's exit), then run `show.py other`.
+### Switching the XMAS outlets
 
-If the broker is down at startup or drops later, the show plays on and `show.py` retries in the background (every 1 to 30 s), logging the outage once. New commands go in `COMMANDS` in `show.py`.
+`before_play` messages go out before a show lights from dark (then `show.py` waits `power_wait` seconds for the supplies to come up); `after_stop` messages go out after it blacks out, on `stop`, `quit`, Ctrl-C or `systemctl stop`. Not sent when `play` switches from one show to another. Put them in `[mqtt]` in `secrets.toml` (or `props.toml`, they hold no credentials):
+
+```toml
+before_play = [
+  { topic = "cmnd/xmas1/POWER", payload = "ON" },
+  { topic = "cmnd/xmas2/POWER", payload = "ON" },
+]
+after_stop = [
+  { topic = "cmnd/xmas1/POWER", payload = "OFF" },
+  { topic = "cmnd/xmas2/POWER", payload = "OFF" },
+]
+power_wait = 2        # seconds; the default
+```
+
+Each is QoS 1, not retained (add `retain = true` to one if your device wants it).
+
+### Commands
+
+Two ways to send one, use either: the whole command as the payload on `topic` (default `cmnd/xmas/show`), e.g. `play christmas`, or the command word as a subtopic with the rest as the payload, e.g. `christmas` on `cmnd/xmas/show/play` (an empty payload for `stop`, `next`, `quit`). The command word may be any case.
+
+| Command | Does |
+|---|---|
+| `play NAME` (or `start NAME`) | play `shows/NAME.toml` from scene 1, rereading the file; switches show if one is playing |
+| `play` | the last show again, from scene 1 (rereads the file); an error if none has played |
+| `stop` | black out, free the sender lock (so `bench.py` can run), `after_stop`; keeps listening |
+| `next` | the next scene |
+| `scene N` | jump to scene N (from 1); starts playing if stopped |
+| `status` | publish the status again |
+| `quit` | black out, `after_stop`, exit 0 (a systemd service stays down) |
+
+Over MQTT, `play` takes only names in `shows/`, not paths. A bad name or a broken show file is logged and reported in the status (`"error"`), and whatever was playing keeps playing. Unknown commands are logged and ignored, and so is a retained message (an old command left on the broker). New commands: a `cmd_` method on `Player` and a line in `COMMANDS`, in `show.py`.
+
+### Status
+
+JSON on `status_topic` (default `stat/xmas/show`), retained, published at every change of state, show or scene:
+
+```json
+{"state": "running", "show": "christmas", "scene": 1, "scenes": 3,
+ "shows": ["christmas", "default", "example"], "pid": 1234}
+```
+
+`state` is `starting`, `running`, `stopped` (dark, lock free) or `offline` (the process died without saying; the broker's will). `error` appears when the last `play` failed. `shows` lists `shows/`, handy for a Node-RED dropdown.
+
+If the broker is down at startup or drops later, the show plays on and `show.py` retries in the background (every 1 to 30 s), logging the outage once.
+
+## Running as a service (systemd)
+
+`install-service.sh` writes `/etc/systemd/system/py-xmas.service`, which runs `show.py` with no show: it starts dark at boot and plays whatever MQTT `play NAME` asks for. It uses the python of the active venv, enables the service at boot and starts it. It checks every show and the `[mqtt]` settings first, and refuses to install if a show is broken or there is no MQTT. As root, in the repo folder, with the venv active:
+
+```sh
+./install-service.sh               # install and start
+./install-service.sh --remove      # stop and uninstall
+```
+
+It points `XMAS_SECRETS` at `./secrets.toml` (or at `$XMAS_SECRETS` if you set it when installing). Then:
+
+```sh
+systemctl status py-xmas           # running? last log lines
+journalctl -u py-xmas -f           # follow the log
+systemctl stop py-xmas             # black out, outlets off (after_stop), exit
+systemctl start py-xmas            # dark, listening
+systemctl restart py-xmas          # after editing show.py, props.toml or secrets.toml
+systemctl disable py-xmas          # don't start at boot
+```
+
+Editing a show file needs no restart: MQTT `play NAME` rereads it. A crash restarts the service after 5 s; `quit` over MQTT exits cleanly and it stays down until `systemctl start`. While the service is stopped over MQTT (`stop`), `bench.py` and `demo.py` can use the F48; while it is playing they say it is busy. Run the install again after moving the repo or the venv.
 
 ## Brightness and gamma
 
@@ -176,6 +246,8 @@ If the broker is down at startup or drops later, the show plays on and `show.py`
 | `tune.py` | `@tunable`: effect settings overridable from show files |
 | `showfile.py` | Loads and checks show files |
 | `remote.py` | MQTT for `show.py` |
+| `xmas.sh` | `./xmas.sh play NAME`, `./xmas.sh stop`: MQTT commands via `mosquitto_pub`, broker from `secrets.toml` |
+| `install-service.sh` | Installs `show.py` as the systemd service `py-xmas` |
 | `localcfg.py` | Reads `secrets.toml` (gitignored; template `secrets.example.toml`) |
 | `rig.py` | Loads `props.toml` and models |
 | `xmodel2csv.py` | xmodel parser; also a CLI converter |
