@@ -20,8 +20,8 @@ DEFAULTS = {
     "username": "",
     "password": "",
     "client_id": "",                    # "" = py-xmas-show-<pid>
-    "topic": "cmnd/xmas/show",       # commands to show.py
-    "status_topic": "stat/xmas/show", # show.py's state, retained; "" for none
+    "topic": "cmnd/show",       # commands to show.py; not under a Tasmota GroupTopic
+    "status_topic": "stat/show", # show.py's state, retained; "" for none
     # Sent before a show lights (from dark) and after it goes dark, e.g. to
     # switch the XMAS outlets: [{topic = "...", payload = "ON"}, ...]
     "before_play": [],

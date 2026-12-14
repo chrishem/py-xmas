@@ -155,8 +155,8 @@ port = 1883
 username = "xmas"                  # if the broker wants one; "" for none
 password = "..."
 # client_id = "py-xmas"              # MQTT client ID; default py-xmas-show-<pid>
-# topic = "cmnd/xmas/show"        # commands to show.py (default)
-# status_topic = "stat/xmas/show"  # show.py's state, retained; "" for none
+# topic = "cmnd/show"        # commands to show.py (default)
+# status_topic = "stat/show"  # show.py's state, retained; "" for none
 # before_play / after_stop / power_wait: see "Switching the XMAS outlets"
 ```
 
@@ -182,7 +182,7 @@ Each is QoS 1, not retained (add `retain = true` to one if your device wants it)
 
 ### Commands
 
-Two ways to send one, use either: the whole command as the payload on `topic` (default `cmnd/xmas/show`), e.g. `play christmas`, or the command word as a subtopic with the rest as the payload, e.g. `christmas` on `cmnd/xmas/show/play` (an empty payload for `stop`, `next`, `quit`). The command word may be any case.
+Two ways to send one, use either: the whole command as the payload on `topic` (default `cmnd/show`), e.g. `play christmas`, or the command word as a subtopic with the rest as the payload, e.g. `christmas` on `cmnd/show/play` (an empty payload for `stop`, `next`, `quit`). The command word may be any case.
 
 | Command | Does |
 |---|---|
@@ -198,7 +198,7 @@ Over MQTT, `play` takes only names in `shows/`, not paths. A bad name or a broke
 
 ### Status
 
-JSON on `status_topic` (default `stat/xmas/show`), retained, published at every change of state, show or scene:
+JSON on `status_topic` (default `stat/show`), retained, published at every change of state, show or scene:
 
 ```json
 {"state": "running", "show": "christmas", "scene": 1, "scenes": 3,
