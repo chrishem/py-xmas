@@ -13,6 +13,7 @@ python3 show.py default --check   # check a show file without lighting anything
 python3 show.py --check     # check every show in shows/
 python3 show.py             # with [mqtt]: dark, waits for MQTT "play NAME"
 ./install-service.sh        # run that as a systemd service (see "Running as a service")
+./xmas.sh play christmas    # send it a command (stop, next, ...) via mosquitto_pub
 python3 bench.py [red|green|blue|white|chase]   # test InsideTree only (the default prop; rig.DEFAULT_PROP)
 python3 bench.py N_Cane/Inside white N_Cane/Outside sparkle_flip   # a mode per prop/sub
 python3 demo.py -t 15 joy 'cane*'               # every effect, 15 s each, on matching props
@@ -245,6 +246,7 @@ Editing a show file needs no restart: MQTT `play NAME` rereads it. A crash resta
 | `tune.py` | `@tunable`: effect settings overridable from show files |
 | `showfile.py` | Loads and checks show files |
 | `remote.py` | MQTT for `show.py` |
+| `xmas.sh` | `./xmas.sh play NAME`, `./xmas.sh stop`: MQTT commands via `mosquitto_pub`, broker from `secrets.toml` |
 | `install-service.sh` | Installs `show.py` as the systemd service `py-xmas` |
 | `localcfg.py` | Reads `secrets.toml` (gitignored; template `secrets.example.toml`) |
 | `rig.py` | Loads `props.toml` and models |
