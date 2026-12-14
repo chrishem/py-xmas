@@ -10,11 +10,13 @@ import json, logging, os, queue
 
 log = logging.getLogger("mqtt")
 
-# Fallbacks and the list of allowed keys, not settings: don't edit these.
-# Your values go in secrets.toml's [mqtt] (gitignored), which overrides them.
+# The keys [mqtt] accepts, and what a key you leave out means. Not settings:
+# don't edit these. Your values go in secrets.toml's [mqtt] (gitignored).
+# host has no default: it must be in secrets.toml.
 DEFAULTS = {
-    "host": "localhost",
+    "host": None,
     "port": 1883,
+    # "" = the broker takes anonymous clients
     "username": "",
     "password": "",
     "client_id": "",                    # "" = py-xmas-show-<pid>
@@ -29,6 +31,8 @@ def settings(cfg):
     if unknown:
         raise SystemExit(f"[mqtt]: unknown {', '.join(sorted(unknown))}; "
                          f"settings are: {', '.join(DEFAULTS)}")
+    if not cfg.get("host"):
+        raise SystemExit("[mqtt]: no host; set it in secrets.toml (see secrets.example.toml)")
     return {**DEFAULTS, **cfg}
 
 
