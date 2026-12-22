@@ -160,3 +160,10 @@ def sparkle_flip(t, points, *, count=2, max_wait=5, numblinks=4, blink=0.05,
     """Sparkles over red_green_flip (`interval` and `colors` as there)."""
     return _sparkles(t, red_green_flip(t, points, interval=interval, colors=colors),
                      count, max_wait, numblinks, blink, sparkle_color)
+
+@tunable
+def sparkle_fade(t, points, *, count=3, max_wait=2.5, numblinks=5, blink=0.05,
+                 fade=1.4, hold=0.25, sparkle_color=C.WHITE):
+    """Sparkles over random_fade (`fade` and `hold` as there)."""
+    return _sparkles(t, random_fade(t, points, fade=fade, hold=hold),
+                     count, max_wait, numblinks, blink, sparkle_color)

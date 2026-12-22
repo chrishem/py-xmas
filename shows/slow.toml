@@ -1,0 +1,7 @@
+# The show from show.py's SHOW list, as of 2026-12-07. Run: ./show.py default
+# Every kind of entry, explained: shows/example.toml
+
+[[scene]]
+seconds = 600
+Sparkly = { effect = "sparkle_fade", count=4, fade=30, hold=0, max_wait=45 }
+"*" = { effect = "random_fade", fade=30, hold=0 }
