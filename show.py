@@ -12,8 +12,8 @@ Ctrl-C, kill or systemctl stop blacks out, frees the sender lock and exits
 (status 0). MQTT commands: play [NAME], stop, next, scene N, status, quit;
 see README, "MQTT". Show files: see shows/example.toml.
 """
-import argparse, logging, queue, signal, sys, time, tomllib
-from core import lights, localcfg, remote, rig, showfile
+import argparse, logging, queue, random, signal, sys, time, tomllib
+from core import classic, lights, localcfg, remote, rig, showfile
 
 log = logging.getLogger("show")
 
@@ -96,6 +96,7 @@ class Player:
     def goto(self, scene):
         self.scene = scene % len(self.show)
         self.start = time.monotonic()
+        classic._SEED = random.randrange(1<<30)
         log.info(f"{self.name}: scene {self.scene + 1} of {len(self.show)}")
         self.report()
 

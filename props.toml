@@ -6,14 +6,12 @@ f48_ip="10.35.9.10"
 name="S_Eaves"
 port=4
 pixels=100
-maxbrite=0.75
 #maxbrite=0.5
 
 [[prop]]
 name="N_Eaves"
 port=3
 pixels=70
-maxbrite=0.75
 
 [[prop]]
 name="N_Cane"
