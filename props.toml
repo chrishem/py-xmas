@@ -3,15 +3,22 @@
 f48_ip="10.35.9.10"
 
 [[prop]]
+name="InsideTree"
+port=13
+pixels=100
+maxbrite=0.66
+
+[[prop]]
 name="S_Eaves"
 port=4
 pixels=100
-#maxbrite=0.5
+maxbrite=1.0
 
 [[prop]]
 name="N_Eaves"
 port=3
 pixels=70
+maxbrite=1.0
 
 [[prop]]
 name="N_Cane"
@@ -39,11 +46,6 @@ port=6
 pixels=1
 maxbrite=0.5
 #balance=[1.0,0.88,0.55]	# RGB
-
-[[prop]]
-name="InsideTree"
-port=13
-pixels=100
 
 # Groups play several props as one straight line, in members order.
 # reverse: members wired the other way along the line.
