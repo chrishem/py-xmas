@@ -6,7 +6,7 @@ f48_ip="10.35.9.10"
 name="InsideTree"
 port=13
 pixels=100
-maxbrite=0.66
+maxbrite=0.5
 
 [[prop]]
 name="S_Eaves"
